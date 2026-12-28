@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 $managed = Join-Path $GameDir "Gorilla Tag_Data\Managed"
 $core = Join-Path $GameDir "BepInEx\core"
 $out = Join-Path $PSScriptRoot "FernWatch.dll"
-$refs = @("mscorlib", "netstandard", "System", "System.Core", "Assembly-CSharp", 
+$refs = @("mscorlib", "netstandard", "System", "System.Core", "Assembly-CSharp", "Unity.InputSystem",
     "UnityEngine", "UnityEngine.CoreModule", "UnityEngine.PhysicsModule",
     "UnityEngine.ImageConversionModule", "UnityEngine.VRModule", "UnityEngine.XRModule", "UnityEngine.UI", "UnityEngine.UIModule",
     "UnityEngine.TextRenderingModule", "Unity.TextMeshPro", "PhotonUnityNetworking", "PhotonRealtime", "Photon3Unity3D") |

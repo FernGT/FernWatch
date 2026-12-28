@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace FernWatch
 {
-    [BepInPlugin("fern.watch", "FernWatch", "1.0.0")]
+    [BepInPlugin("fern.watch", "FernWatch", "1.1.0")]
     public class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;

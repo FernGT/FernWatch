@@ -11,6 +11,7 @@ https://github.com/user-attachments/assets/5899cc3b-9cb9-4404-8c2b-439132f7be27
 - **music** - shows what's playing on ur pc, and u can pause, skip and all that
 - **timer** - a stopwatch, and how long u last without getting tagged
 - **lobby** - the code, who's tagged, and an arrow to the closest person
+- **leaderboard** - tap the player count on the lobby page to see everyone, and tap a name if u need to report them
 - **stats** - fps, ping, speed, ur tags and the region
 - **settings** - how big it is, and what alerts u get
 
@@ -30,11 +31,17 @@ u need gorilla tag on steam with [BepInEx 5](https://github.com/BepInEx/BepInEx/
 - hold **X** on ur left controller and tap the watch with ur other hand
 - tap the **fern** text to go to the next page
 
+on pc:
+
+- hold **Z** to see the watch on ur screen
+- hold **X** too and click stuff with ur mouse
+
 that's it. it also tells u this the first time u use it
 
 ## good to know
 
 - it's a mod so use it at ur own risk
+- reports are real, it's the same as reporting on the game's own leaderboard, so only do it if they deserve it
 - some songs or apps don't say how long the song is, so it just shows `-:--`
 - ur settings are in `Gorilla Tag\FernWatch\config.cfg`
 - not made by or connected to Another Axiom (the people who make gorilla tag)

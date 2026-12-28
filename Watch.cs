@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Photon.Pun;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FernWatch
 {
@@ -24,7 +25,7 @@ namespace FernWatch
         private static readonly Rect CoverBox = new Rect(27f, 115f, 126f, 126f), TitleBox = new Rect(176f, 108f, 440f, 80f), ArtistBox = new Rect(176f, 188f, 440f, 50f),
             Track = new Rect(26f, 266f, 444f, 18f), TrackTouch = new Rect(18f, 250f, 460f, 50f), LeftBox = new Rect(486f, 250f, 136f, 50f);
         private static readonly Rect StopwatchBox = new Rect(32f, 110f, 576f, 88f), RoundBox = new Rect(18f, 210f, 296f, 88f), BestBox = new Rect(326f, 210f, 296f, 88f);
-        private static readonly Rect CodeBox = new Rect(32f, 112f, 340f, 48f), PlayersBox = new Rect(390f, 112f, 218f, 48f), MasterBox = new Rect(24f, 168f, 592f, 42f),
+        private static readonly Rect CodeBox = new Rect(32f, 112f, 302f, 48f), PlayersButton = new Rect(356f, 106f, 266f, 58f), PlayersBox = new Rect(414f, 112f, 198f, 46f), MasterBox = new Rect(24f, 168f, 592f, 42f),
             TagsBox = new Rect(24f, 210f, 592f, 42f), LookingBox = new Rect(24f, 256f, 392f, 42f), ArrowBox = new Rect(48f, 332f, 100f, 100f),
             NameBox = new Rect(190f, 312f, 226f, 58f), DistanceBox = new Rect(190f, 374f, 226f, 80f);
         private const float CellX = 18f, CellY = 106f, CellStepX = 308f, CellStepY = 120f;
@@ -57,15 +58,17 @@ namespace FernWatch
         }
 
         private static GameObject watch, original;
-        private static Transform face, alert;
+        private static Transform face, alert, screen;
+        private static Camera computer;
+        private static bool onComputer, clicking;
         private static Wrist builtFor;
         private static readonly List<Page> Pages = new List<Page>();
-        private static Page always, help;
+        private static Page always, help, board, report, opened;
         private static int page;
         private static TextMeshPro alertText;
         private static Renderer alertStripe;
         private static Key touched;
-        private static float nextSearch, nextTap, nextWord;
+        private static float nextSearch, nextTap, nextWord, nextList;
         private static Alert shownAlert;
         private static TMP_FontAsset font;
         private static bool fontTried;
@@ -77,39 +80,119 @@ namespace FernWatch
                 Remove();
                 return;
             }
-            if (watch != null && builtFor != Wrist)
+            if (watch == null || face == null || builtFor != Wrist)
                 Remove();
             if (watch == null && !Build())
                 return;
             bool show = builtFor == Wrist.Right || !original.activeSelf;
             if (watch.activeSelf != show)
                 watch.SetActive(show);
-            if (!show)
+            Keyboard keyboard = Keyboard.current;
+            HoldUp(keyboard != null && keyboard.zKey.isPressed);
+            if (!show && !onComputer)
                 return;
-            face.localScale = Vector3.one * (Size / 100f);
+            if (onComputer)
+                FitScreen();
+            else
+                face.localScale = Vector3.one * (Size / 100f);
 
             bool words = Time.unscaledTime >= nextWord;
             if (words)
                 nextWord = Time.unscaledTime + 0.2f;
             Refresh(always, words);
-            Refresh(Pages[page], words);
+            Refresh(Current, words);
             if (help.Root.gameObject.activeSelf == Understood)
                 help.Root.gameObject.SetActive(!Understood);
             Refresh(help, words);
             ShowAlert();
             ControllerInputPoller input = ControllerInputPoller.instance;
-            if (input != null && input.leftControllerPrimaryButton)
+            bool holding = input != null && input.leftControllerPrimaryButton || keyboard != null && keyboard.xKey.isPressed;
+            if (onComputer)
+                Click(holding);
+            else if (holding)
                 Touch();
             else
                 touched = null;
+        }
+
+        private static void HoldUp(bool wanted)
+        {
+            if (wanted && computer == null)
+                computer = FindComputer();
+            wanted = wanted && computer != null;
+            if (wanted == onComputer)
+                return;
+            onComputer = wanted;
+            clicking = true;
+            touched = null;
+            face.SetParent(wanted ? computer.transform : screen, false);
+            face.localPosition = new Vector3(0f, 0f, ScreenOut);
+            face.localRotation = wanted ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+        }
+
+        private static void FitScreen()
+        {
+            const float distance = 0.5f;
+            float tall = FaceH - AlertBox.y;
+            float high = 2f * distance * Mathf.Tan(computer.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float size = Mathf.Min(high * 0.6f / (tall * Pixel), high * computer.aspect * 0.9f / (FaceW * Pixel));
+            face.localScale = Vector3.one * size;
+            face.localPosition = new Vector3(0f, AlertBox.y / 2f * Pixel * size, distance);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        private static Camera FindComputer()
+        {
+            GameObject shoulder = GameObject.Find("Player Objects/Third Person Camera/Shoulder Camera");
+            if (shoulder == null)
+                shoulder = GameObject.Find("Shoulder Camera");
+            Camera found = shoulder == null ? null : shoulder.GetComponent<Camera>();
+            return found != null ? found : Camera.main;
+        }
+
+        private static void Click(bool holding)
+        {
+            Mouse mouse = Mouse.current;
+            bool down = mouse != null && mouse.leftButton.isPressed, started = down && !clicking;
+            clicking = down;
+            if (!down || !holding)
+                touched = null;
+            if (!started || !holding)
+                return;
+            Ray ray = computer.ScreenPointToRay(mouse.position.ReadValue());
+            float hit;
+            if (!new Plane(-face.forward, face.position).Raycast(ray, out hit))
+                return;
+            Vector2 at = ToPixels(face.InverseTransformPoint(ray.GetPoint(hit)));
+            touched = Reach(at);
+            if (touched == null)
+                return;
+            touched.Press(at);
+            nextWord = 0f;
+        }
+
+        private static Vector2 ToPixels(Vector3 at)
+        {
+            return new Vector2(at.x / Pixel + FaceW / 2f, FaceH / 2f - at.y / Pixel);
+        }
+
+        private static Key Reach(Vector2 at)
+        {
+            return !Understood ? Under(help, at) : Under(always, at) ?? Under(Current, at);
         }
 
         public static void Remove()
         {
             if (watch != null)
                 UnityEngine.Object.Destroy(watch);
+            if (face != null)
+                UnityEngine.Object.Destroy(face.gameObject);
             watch = null;
+            face = null;
+            onComputer = false;
             touched = null;
+            opened = null;
             shownAlert = null;
             Pages.Clear();
         }
@@ -129,11 +212,22 @@ namespace FernWatch
                 }
         }
 
+        private static Page Current { get { return opened ?? Pages[page]; } }
+
         private static void Turn()
         {
-            Pages[page].Root.gameObject.SetActive(false);
+            Current.Root.gameObject.SetActive(false);
+            opened = null;
             page = (page + 1) % Pages.Count;
             Pages[page].Root.gameObject.SetActive(true);
+            nextWord = 0f;
+        }
+
+        private static void Open(Page wanted)
+        {
+            Current.Root.gameObject.SetActive(false);
+            opened = wanted;
+            Current.Root.gameObject.SetActive(true);
             nextWord = 0f;
         }
 
@@ -160,10 +254,10 @@ namespace FernWatch
             if (tip == null)
                 return;
             Vector3 finger = face.InverseTransformPoint(tip.transform.position);
-            Vector2 at = new Vector2(finger.x / Pixel + FaceW / 2f, FaceH / 2f - finger.y / Pixel);
+            Vector2 at = ToPixels(finger);
             float depth = finger.z * Size / 100f;
             bool close = depth > -0.025f && depth < 0.04f;
-            Key now = !close ? null : !Understood ? Under(help, at) : Under(always, at) ?? Under(Pages[page], at);
+            Key now = close ? Reach(at) : null;
 
             if (now == null)
                 touched = null;
@@ -222,7 +316,9 @@ namespace FernWatch
 
             Page lobby = NewPage("watch:face:lobby");
             Write(lobby, CodeBox, () => LobbyInfo.Code, Music.Led, true, TextAlignmentOptions.MidlineLeft);
-            Write(lobby, PlayersBox, () => LobbyInfo.Players, Color.white, false, TextAlignmentOptions.MidlineRight);
+            Add(lobby, PlayersButton, down => Look("players", down, Lobby.InLobby), at => OpenBoard()).Works = () => Lobby.InLobby;
+            Write(lobby, PlayersBox, () => Lobby.InLobby ? LobbyInfo.Players : "players", Color.white, true);
+            lobby.Labels[lobby.Labels.Count - 1].Paint = () => Lobby.InLobby ? Color.white : Gray;
             Write(lobby, MasterBox, () => LobbyInfo.Master, Music.Soft, false, TextAlignmentOptions.MidlineLeft);
             Write(lobby, TagsBox, () => LobbyInfo.Tags, Color.white, true, TextAlignmentOptions.MidlineLeft);
             Write(lobby, LookingBox, () => LobbyInfo.Looking, Music.Soft, false, TextAlignmentOptions.MidlineLeft);
@@ -259,8 +355,116 @@ namespace FernWatch
             Switch(say, new Rect(LeftX, Row3, HalfW, RowH), "half", "lobby master", () => Alerts.Master, on => Alerts.Master = on, () => Alerts.Enabled);
             Switch(say, new Rect(RightX, Row3, HalfW, RowH), "half", "getting tagged", () => Alerts.Tagged, on => Alerts.Tagged = on, () => Alerts.Enabled);
 
+            BuildBoard();
+            BuildReport();
             for (int i = 0; i < Pages.Count; i++)
                 Pages[i].Root.gameObject.SetActive(i == page);
+        }
+
+        private static void OpenBoard()
+        {
+            Board.Open();
+            nextList = 0f;
+            Open(board);
+        }
+
+        private static void BuildBoard()
+        {
+            board = MakePage("watch:face:board");
+            Key[] rows = new Key[Board.PerPage];
+            Renderer[] colors = new Renderer[rows.Length];
+            TextMeshPro[] names = new TextMeshPro[rows.Length], notes = new TextMeshPro[rows.Length];
+            Person[] shown = new Person[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                int place = i;
+                Rect box = new Rect(CellX + i % 2 * CellStepX, 106f + i / 2 * 58f, 296f, 54f);
+                rows[i] = Add(board, box, down => shown[place] != null && shown[place].Me ? "watch:row:me" : "watch:row" + (down ? ":down" : ""), at => OpenReport(shown[place]));
+                rows[i].Works = () => shown[place] != null && !shown[place].Me;
+                colors[i] = Plain(board.Root, new Rect(box.x + 12f, box.y + 12f, 30f, 30f), 0.0012f, Color.white);
+                names[i] = Text(board.Root, new Rect(box.x + 52f, box.y + 9f, 154f, 36f), Color.white, true, TextAlignmentOptions.MidlineLeft);
+                notes[i] = Text(board.Root, new Rect(box.x + 208f, box.y + 13f, 78f, 28f), Music.Soft, false, TextAlignmentOptions.MidlineRight);
+            }
+            Func<bool> more = () => Board.Parts > 1;
+            Key back = Add(board, new Rect(18f, 400f, 604f, 62f), down => "watch:goback" + (down ? ":down" : ""), at => Open(null));
+            Key backHalf = Add(board, new Rect(18f, 400f, 296f, 62f), down => "watch:backhalf" + (down ? ":down" : ""), at => Open(null));
+            Key next = Add(board, new Rect(326f, 400f, 296f, 62f), down => "watch:nexthalf" + (down ? ":down" : ""), at => { Board.Next(); nextList = 0f; });
+            back.Works = () => !more();
+            backHalf.Works = next.Works = more;
+            Write(board, new Rect(78f, 408f, 484f, 46f), () => more() ? "" : "back", Color.white, true);
+            Write(board, new Rect(74f, 408f, 226f, 46f), () => more() ? "back" : "", Color.white, true);
+            Write(board, new Rect(382f, 408f, 226f, 46f), () => more() ? "page " + (Board.Part + 1) + " of " + Board.Parts : "", Color.white, true);
+            board.Refresh = delegate
+            {
+                if (!Lobby.InLobby)
+                {
+                    Open(null);
+                    return;
+                }
+                if (Time.unscaledTime < nextList)
+                    return;
+                nextList = Time.unscaledTime + 0.2f;
+                Board.Look();
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    Person person = shown[i] = Board.At(i);
+                    bool here = person != null;
+                    rows[i].Face.enabled = colors[i].enabled = here;
+                    names[i].text = here ? person.Name : "";
+                    notes[i].text = here ? person.Note : "";
+                    if (!here)
+                        continue;
+                    colors[i].material.color = person.Color;
+                    names[i].color = person.Paint;
+                    notes[i].color = Board.NotePaint(person);
+                }
+                back.Face.enabled = !more();
+                backHalf.Face.enabled = next.Face.enabled = more();
+            };
+            board.Root.gameObject.SetActive(false);
+        }
+
+        private static void OpenReport(Person person)
+        {
+            Board.Pick(person);
+            Open(report);
+        }
+
+        private static void BuildReport()
+        {
+            report = MakePage("watch:face:report");
+            Reading(report, new Rect(LeftX, Row1, WideW, RowH), "report this player for", () => Board.Target == null ? "" : Board.Target.Name);
+            Reason(new Rect(LeftX, Row2, HalfW, RowH), "hate speech", GorillaPlayerLineButton.ButtonType.HateSpeech);
+            Reason(new Rect(RightX, Row2, HalfW, RowH), "toxicity", GorillaPlayerLineButton.ButtonType.Toxicity);
+            Reason(new Rect(LeftX, Row3, HalfW, RowH), "cheating", GorillaPlayerLineButton.ButtonType.Cheating);
+            Rect cancel = new Rect(RightX, Row3, HalfW, RowH);
+            Add(report, cancel, down => Look("half", down, true), at => BackToBoard());
+            Write(report, Middle(cancel), () => "cancel", Color.white, true);
+            report.Refresh = delegate
+            {
+                if (!Board.TargetHere())
+                    BackToBoard();
+            };
+            report.Root.gameObject.SetActive(false);
+        }
+
+        private static void Reason(Rect box, string name, GorillaPlayerLineButton.ButtonType reason)
+        {
+            Func<bool> works = () => !Board.Reported(Board.Target, reason);
+            Add(report, box, down => Look("half", down, works()), at => { Board.Report(reason); BackToBoard(); }).Works = works;
+            Write(report, Middle(box), () => name, Yellow, true);
+            report.Labels[report.Labels.Count - 1].Paint = () => works() ? Yellow : Gray;
+        }
+
+        private static Rect Middle(Rect box)
+        {
+            return new Rect(box.x + 14f, box.center.y - 27f, box.width - 28f, 54f);
+        }
+
+        private static void BackToBoard()
+        {
+            nextList = 0f;
+            Open(board);
         }
 
         private static void BuildHelp()
@@ -361,7 +565,7 @@ namespace FernWatch
             watch.name = "Fern Watch";
             watch.SetActive(false);
             builtFor = Wrist;
-            Transform screen = Find(watch.transform, "HuntWatch_ScreenLocal");
+            screen = Find(watch.transform, "HuntWatch_ScreenLocal");
             if (Wrist == Wrist.Right)
             {
                 Transform from = rig.transform.Find("rig/hand.L"), worn = Find(original.transform, "HuntWatch_ScreenLocal");
@@ -420,10 +624,16 @@ namespace FernWatch
 
         private static Page NewPage(string background)
         {
+            Page made = MakePage(background);
+            Pages.Add(made);
+            return made;
+        }
+
+        private static Page MakePage(string background)
+        {
             Page made = new Page { Root = new GameObject(background).transform };
             made.Root.SetParent(face, false);
             Picture(made.Root, background, new Rect(0f, 0f, FaceW, FaceH), 0f);
-            Pages.Add(made);
             return made;
         }
 
