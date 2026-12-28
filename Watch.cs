@@ -353,7 +353,7 @@ namespace FernWatch
             original = rig == null ? null : rig.huntComputer;
             if (original == null || Find(original.transform, "HuntWatch_ScreenLocal") == null)
                 return false;
-            Transform left = original.transform.parent, hand = Wrist == Wrist.Left ? left : left.parent.Find("hand.R");
+            Transform left = original.transform.parent, hand = Wrist == Wrist.Left ? left : rig.transform.Find("rig/hand.R");
             if (hand == null)
                 return false;
 
@@ -361,14 +361,18 @@ namespace FernWatch
             watch.name = "Fern Watch";
             watch.SetActive(false);
             builtFor = Wrist;
+            Transform screen = Find(watch.transform, "HuntWatch_ScreenLocal");
             if (Wrist == Wrist.Right)
             {
-                Vector3 place = original.transform.localPosition;
-                Quaternion turn = original.transform.localRotation;
-                watch.transform.localPosition = new Vector3(-place.x, place.y, place.z);
-                watch.transform.localRotation = new Quaternion(turn.x, -turn.y, -turn.z, turn.w);
+                Transform from = rig.transform.Find("rig/hand.L"), worn = Find(original.transform, "HuntWatch_ScreenLocal");
+                if (from == null)
+                    from = left;
+                Vector3 place = from.InverseTransformPoint(worn.position);
+                Quaternion turn = Quaternion.Inverse(from.rotation) * worn.rotation;
+                Quaternion wanted = hand.rotation * new Quaternion(turn.x, -turn.y, -turn.z, turn.w);
+                watch.transform.rotation = wanted * Quaternion.Inverse(screen.rotation) * watch.transform.rotation;
+                watch.transform.position += hand.TransformPoint(new Vector3(-place.x, place.y, place.z)) - screen.position;
             }
-            Transform screen = Find(watch.transform, "HuntWatch_ScreenLocal");
             foreach (Canvas canvas in watch.GetComponentsInChildren<Canvas>(true))
                 if (canvas != null)
                     UnityEngine.Object.DestroyImmediate(canvas.gameObject);

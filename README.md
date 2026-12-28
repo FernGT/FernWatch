@@ -41,6 +41,8 @@ that's it. it also tells u this the first time u use it
 
 ## credits
 
+made with [Claude AI](https://claude.ai)
+
 the watch part is based on code from [ii Reborn](https://github.com/iimenu/project) (changed december 2026), so thank u to them!!
 
 - Portions Copyright (C) 2025-2026 Goldentrophy Software
