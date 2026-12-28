@@ -39,6 +39,10 @@ that's it. it also tells u this the first time u use it
 - ur settings are in `Gorilla Tag\FernWatch\config.cfg`
 - not made by or connected to Another Axiom (the people who make gorilla tag)
 
+## need help?
+
+make an issue on here or email me at [fernGT@pm.me](mailto:fernGT@pm.me)
+
 ## credits
 
 made with [Claude AI](https://claude.ai)
