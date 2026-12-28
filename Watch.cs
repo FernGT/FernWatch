@@ -1,0 +1,530 @@
+using System;
+using System.Collections.Generic;
+using Photon.Pun;
+using TMPro;
+using UnityEngine;
+
+namespace FernWatch
+{
+    internal enum Wrist { Left, Right }
+
+    internal static class Watch
+    {
+        public const float MinSize = 60f, MaxSize = 200f;
+        public static bool Works = true;
+        public static float Size = 100f;
+        public static Wrist Wrist = Wrist.Left;
+        public static bool Understood;
+
+        private const float FaceW = 640f, FaceH = 480f, Pixel = 0.000165f;
+        private const float ScreenOut = 0.021f;
+
+        private static readonly Rect TimeBox = new Rect(24f, 24f, 308f, 68f), LogoBox = new Rect(348f, 10f, 276f, 92f), AlertBox = new Rect(0f, -84f, 640f, 76f);
+        private static readonly Rect LowLeft = new Rect(20f, 304f, 194f, 156f), LowMiddle = new Rect(223f, 304f, 194f, 156f), LowRight = new Rect(426f, 304f, 194f, 156f);
+        private static readonly Rect CoverBox = new Rect(27f, 115f, 126f, 126f), TitleBox = new Rect(176f, 108f, 440f, 80f), ArtistBox = new Rect(176f, 188f, 440f, 50f),
+            Track = new Rect(26f, 266f, 444f, 18f), TrackTouch = new Rect(18f, 250f, 460f, 50f), LeftBox = new Rect(486f, 250f, 136f, 50f);
+        private static readonly Rect StopwatchBox = new Rect(32f, 110f, 576f, 88f), RoundBox = new Rect(18f, 210f, 296f, 88f), BestBox = new Rect(326f, 210f, 296f, 88f);
+        private static readonly Rect CodeBox = new Rect(32f, 112f, 340f, 48f), PlayersBox = new Rect(390f, 112f, 218f, 48f), MasterBox = new Rect(24f, 168f, 592f, 42f),
+            TagsBox = new Rect(24f, 210f, 592f, 42f), LookingBox = new Rect(24f, 256f, 392f, 42f), ArrowBox = new Rect(48f, 332f, 100f, 100f),
+            NameBox = new Rect(190f, 312f, 226f, 58f), DistanceBox = new Rect(190f, 374f, 226f, 80f);
+        private const float CellX = 18f, CellY = 106f, CellStepX = 308f, CellStepY = 120f;
+
+        private const float LeftX = 18f, RightX = 326f, HalfW = 296f, WideW = 604f, RowH = 112f, Row1 = 106f, Row2 = 226f, Row3 = 346f;
+        private static readonly Color Yellow = new Color32(255, 212, 0, 255), Gray = new Color32(119, 119, 119, 255);
+
+        private class Label
+        {
+            public TextMeshPro Text;
+            public Func<string> Read;
+            public Func<Color> Paint;
+        }
+
+        private class Key
+        {
+            public Rect Box;
+            public Renderer Face;
+            public Func<bool, string> Art;
+            public Action<Vector2> Press;
+            public Func<bool> Works = () => true;
+        }
+
+        private class Page
+        {
+            public Transform Root;
+            public readonly List<Label> Labels = new List<Label>();
+            public readonly List<Key> Keys = new List<Key>();
+            public Action Refresh = delegate { };
+        }
+
+        private static GameObject watch, original;
+        private static Transform face, alert;
+        private static Wrist builtFor;
+        private static readonly List<Page> Pages = new List<Page>();
+        private static Page always, help;
+        private static int page;
+        private static TextMeshPro alertText;
+        private static Renderer alertStripe;
+        private static Key touched;
+        private static float nextSearch, nextTap, nextWord;
+        private static Alert shownAlert;
+        private static TMP_FontAsset font;
+        private static bool fontTried;
+
+        public static void Tick()
+        {
+            if (!Works)
+            {
+                Remove();
+                return;
+            }
+            if (watch != null && builtFor != Wrist)
+                Remove();
+            if (watch == null && !Build())
+                return;
+            bool show = builtFor == Wrist.Right || !original.activeSelf;
+            if (watch.activeSelf != show)
+                watch.SetActive(show);
+            if (!show)
+                return;
+            face.localScale = Vector3.one * (Size / 100f);
+
+            bool words = Time.unscaledTime >= nextWord;
+            if (words)
+                nextWord = Time.unscaledTime + 0.2f;
+            Refresh(always, words);
+            Refresh(Pages[page], words);
+            if (help.Root.gameObject.activeSelf == Understood)
+                help.Root.gameObject.SetActive(!Understood);
+            Refresh(help, words);
+            ShowAlert();
+            ControllerInputPoller input = ControllerInputPoller.instance;
+            if (input != null && input.leftControllerPrimaryButton)
+                Touch();
+            else
+                touched = null;
+        }
+
+        public static void Remove()
+        {
+            if (watch != null)
+                UnityEngine.Object.Destroy(watch);
+            watch = null;
+            touched = null;
+            shownAlert = null;
+            Pages.Clear();
+        }
+
+        private static void Refresh(Page shown, bool words)
+        {
+            shown.Refresh();
+            foreach (Key key in shown.Keys)
+                if (key.Face != null)
+                    Show(key.Face, key.Art(touched == key));
+            if (words)
+                foreach (Label label in shown.Labels)
+                {
+                    label.Text.text = label.Read();
+                    if (label.Paint != null)
+                        label.Text.color = label.Paint();
+                }
+        }
+
+        private static void Turn()
+        {
+            Pages[page].Root.gameObject.SetActive(false);
+            page = (page + 1) % Pages.Count;
+            Pages[page].Root.gameObject.SetActive(true);
+            nextWord = 0f;
+        }
+
+        private static void ShowAlert()
+        {
+            Alert now = Alerts.Now;
+            if (alert.gameObject.activeSelf != (now != null))
+                alert.gameObject.SetActive(now != null);
+            if (now == null || now == shownAlert)
+                return;
+            shownAlert = now;
+            alertText.text = now.Text;
+            alertStripe.material.color = now.Color;
+            GorillaTagger tagger = GorillaTagger.Instance;
+            if (Alerts.Buzz && tagger != null)
+                tagger.StartVibration(builtFor == Wrist.Left, tagger.tapHapticStrength / 2f, tagger.tapHapticDuration);
+        }
+
+        private static void Touch()
+        {
+            GorillaTagger tagger = GorillaTagger.Instance;
+            bool leftFinger = builtFor == Wrist.Right;
+            GameObject tip = tagger == null ? null : leftFinger ? tagger.leftHandTriggerCollider : tagger.rightHandTriggerCollider;
+            if (tip == null)
+                return;
+            Vector3 finger = face.InverseTransformPoint(tip.transform.position);
+            Vector2 at = new Vector2(finger.x / Pixel + FaceW / 2f, FaceH / 2f - finger.y / Pixel);
+            float depth = finger.z * Size / 100f;
+            bool close = depth > -0.025f && depth < 0.04f;
+            Key now = !close ? null : !Understood ? Under(help, at) : Under(always, at) ?? Under(Pages[page], at);
+
+            if (now == null)
+                touched = null;
+            if (now == null || touched != null)
+                return;
+            touched = now;
+            if (Time.unscaledTime < nextTap)
+                return;
+            nextTap = Time.unscaledTime + 0.35f;
+            tagger.StartVibration(leftFinger, tagger.tapHapticStrength / 2f, tagger.tapHapticDuration);
+            now.Press(at);
+            nextWord = 0f;
+        }
+
+        private static Key Under(Page shown, Vector2 at)
+        {
+            foreach (Key key in shown.Keys)
+                if (key.Box.Contains(at) && key.Works())
+                    return key;
+            return null;
+        }
+
+        private static void BuildPages()
+        {
+            always = new Page { Root = face };
+            Write(always, TimeBox, () => DateTime.Now.ToShortTimeString(), Music.Led, true);
+            Add(always, LogoBox, down => "watch:logo:" + page, at => Turn()).Face.transform.localPosition += new Vector3(0f, 0f, -0.0006f);
+
+            Page music = NewPage("watch:face:music");
+            Renderer cover = Picture(music.Root, "music:nocover", CoverBox, 0.0006f);
+            Transform played = Bar(music);
+            Write(music, TitleBox, () => Music.Title, Color.white, true, TextAlignmentOptions.MidlineLeft).fontStyle |= FontStyles.Italic;
+            Write(music, ArtistBox, () => Music.Artist, Music.Soft, false, TextAlignmentOptions.MidlineLeft);
+            Write(music, LeftBox, () => Music.Left, Music.Led, true);
+            music.Keys.Add(new Key { Box = TrackTouch, Works = () => Music.Song != null && Music.Song.CanSeek && Music.Song.Length > 0.0, Press = at => Media.Seek(Mathf.Clamp01((at.x - Track.x) / Track.width)) });
+            Rect[] low = { LowLeft, LowMiddle, LowRight };
+            for (int i = 0; i < low.Length; i++)
+            {
+                int button = i;
+                Add(music, low[i], down => "watch:" + Music.Icon(button) + (down ? ":down" : ""), at => Music.Press(button));
+            }
+            music.Refresh = delegate
+            {
+                ShowCover(cover);
+                Fill(played, Track, Music.Part);
+            };
+
+            Page timer = NewPage("watch:face:timer");
+            TextMeshPro stopwatch = Write(timer, StopwatchBox, () => Tenths(WatchTimer.Seconds), Music.Led, true);
+            timer.Refresh = delegate { stopwatch.text = Tenths(WatchTimer.Seconds); };
+            Reading(timer, RoundBox, "this round", () => Survived(Survival.Current));
+            Reading(timer, BestBox, "best", () => Survived(Mathf.Max(Survival.Best, Survival.Current)));
+            Reading(timer, LowMiddle, "last round", () => Survived(Survival.Last));
+            Add(timer, LowLeft, down => "watch:" + (WatchTimer.Running ? "pause" : "play") + (down ? ":down" : ""), at => WatchTimer.StartOrPause());
+            Add(timer, LowRight, down => Look("reset", down, WatchTimer.Seconds > 0f), at => WatchTimer.Reset()).Works = () => WatchTimer.Seconds > 0f;
+
+            Page lobby = NewPage("watch:face:lobby");
+            Write(lobby, CodeBox, () => LobbyInfo.Code, Music.Led, true, TextAlignmentOptions.MidlineLeft);
+            Write(lobby, PlayersBox, () => LobbyInfo.Players, Color.white, false, TextAlignmentOptions.MidlineRight);
+            Write(lobby, MasterBox, () => LobbyInfo.Master, Music.Soft, false, TextAlignmentOptions.MidlineLeft);
+            Write(lobby, TagsBox, () => LobbyInfo.Tags, Color.white, true, TextAlignmentOptions.MidlineLeft);
+            Write(lobby, LookingBox, () => LobbyInfo.Looking, Music.Soft, false, TextAlignmentOptions.MidlineLeft);
+            Write(lobby, NameBox, () => LobbyInfo.Name, Color.white, true, TextAlignmentOptions.MidlineLeft);
+            Write(lobby, DistanceBox, () => LobbyInfo.Distance, Music.Led, true, TextAlignmentOptions.MidlineLeft);
+            Renderer arrow = Picture(lobby.Root, "watch:arrow", ArrowBox, 0.0006f);
+            Add(lobby, LowRight, down => Look("leave", down, Lobby.InLobby), at => Lobby.Disconnect()).Works = () => Lobby.InLobby;
+            lobby.Refresh = delegate
+            {
+                LobbyInfo.Look();
+                float degrees;
+                arrow.enabled = LobbyInfo.Direction(out degrees);
+                arrow.transform.localRotation = Quaternion.Euler(0f, 0f, -degrees);
+            };
+
+            Page stats = NewPage("watch:face:stats");
+            Cell(stats, 0, "fps", () => Fps.Now.ToString());
+            Cell(stats, 1, "ping", () => Lobby.InLobby ? PhotonNetwork.GetPing() + " ms" : "-");
+            Cell(stats, 2, "speed", () => GorillaTagger.Instance == null ? "-" : GorillaTagger.Instance.rigidbody.linearVelocity.magnitude.ToString("0.0") + " m/s");
+            Cell(stats, 3, "playing for", () => Music.Clock(Time.realtimeSinceStartup));
+            Cell(stats, 4, "your tags", () => MyTags.Count.ToString());
+            Cell(stats, 5, "region", () => LobbyInfo.Region);
+
+            Page own = NewPage("watch:face:watch");
+            Choice(own, new Rect(LeftX, Row1, HalfW, RowH), "half", "watch wrist", () => Wrist == Wrist.Left ? "LEFT" : "RIGHT", () => Yellow, () => Wrist = Wrist == Wrist.Left ? Wrist.Right : Wrist.Left, () => true);
+            Switch(own, new Rect(RightX, Row1, HalfW, RowH), "half", "alert buzz", () => Alerts.Buzz, on => Alerts.Buzz = on, () => Alerts.Enabled);
+            Steps(own, Row2, "watch size", () => Size.ToString("0") + "%", () => Size, value => Size = value, MinSize, MaxSize, 5f);
+            Steps(own, Row3, "alerts stay for", () => Alerts.Seconds.ToString("0.#") + " sec", () => Alerts.Seconds, value => Alerts.Seconds = value, Alerts.MinSeconds, Alerts.MaxSeconds, 1f);
+
+            Page say = NewPage("watch:face:alerts");
+            Switch(say, new Rect(LeftX, Row1, WideW, RowH), "wide", "alerts", () => Alerts.Enabled, on => Alerts.Enabled = on, () => true);
+            Switch(say, new Rect(LeftX, Row2, HalfW, RowH), "half", "joins and leaves", () => Alerts.Players, on => Alerts.Players = on, () => Alerts.Enabled);
+            Switch(say, new Rect(RightX, Row2, HalfW, RowH), "half", "my lobby", () => Alerts.MyLobby, on => Alerts.MyLobby = on, () => Alerts.Enabled);
+            Switch(say, new Rect(LeftX, Row3, HalfW, RowH), "half", "lobby master", () => Alerts.Master, on => Alerts.Master = on, () => Alerts.Enabled);
+            Switch(say, new Rect(RightX, Row3, HalfW, RowH), "half", "getting tagged", () => Alerts.Tagged, on => Alerts.Tagged = on, () => Alerts.Enabled);
+
+            for (int i = 0; i < Pages.Count; i++)
+                Pages[i].Root.gameObject.SetActive(i == page);
+        }
+
+        private static void BuildHelp()
+        {
+            help = new Page { Root = new GameObject("Help").transform };
+            help.Root.SetParent(face, false);
+            help.Root.localPosition = new Vector3(0f, 0f, -0.003f);
+            Picture(help.Root, "watch:face:help", new Rect(0f, 0f, FaceW, FaceH), 0f);
+            Write(help, new Rect(24f, 20f, 592f, 62f), () => "how to use your watch", Color.white, true);
+            Write(help, new Rect(34f, 102f, 572f, 48f), () => "hold X on your left controller", Music.Led, true);
+            Write(help, new Rect(34f, 154f, 572f, 40f), () => "nothing can be tapped without it", Music.Soft, false);
+            Picture(help.Root, "watch:logo:0", new Rect(30f, 228f, 276f, 92f), 0.0006f);
+            Write(help, new Rect(320f, 228f, 288f, 46f), () => "tap the fern text", Music.Led, true);
+            Write(help, new Rect(320f, 278f, 288f, 40f), () => "for the next page", Music.Soft, false);
+            Rect button = new Rect(LeftX, Row3, WideW, RowH);
+            Add(help, button, down => Look("wide", down, true), at => Understood = true);
+            Write(help, new Rect(button.x + 14f, button.y + 20f, button.width - 28f, 72f), () => "GOT IT", Music.Led, true);
+            help.Root.gameObject.SetActive(!Understood);
+        }
+
+        private static void Choice(Page to, Rect box, string shape, string name, Func<string> read, Func<Color> paint, Action press, Func<bool> works)
+        {
+            Add(to, box, down => Look(shape, down, works()), at => press()).Works = works;
+            float middle = box.center.y;
+            Write(to, new Rect(box.x + 14f, middle - 42f, box.width - 28f, 32f), () => name, Color.white, false);
+            Write(to, new Rect(box.x + 14f, middle - 12f, box.width - 28f, 54f), read, Color.white, true);
+            to.Labels[to.Labels.Count - 1].Paint = () => works() ? paint() : Gray;
+        }
+
+        private static void Switch(Page to, Rect box, string shape, string name, Func<bool> get, Action<bool> set, Func<bool> works)
+        {
+            Choice(to, box, shape, name, () => get() ? "ON" : "OFF", () => get() ? (Color)Music.Led : Gray, () => set(!get()), works);
+        }
+
+        private static void Steps(Page to, float y, string name, Func<string> read, Func<float> get, Action<float> set, float min, float max, float step)
+        {
+            Reading(to, new Rect(138f, y, 364f, RowH), name, read);
+            Func<bool> less = () => get() > min, more = () => get() < max;
+            Add(to, new Rect(LeftX, y, RowH, RowH), down => Look("minus", down, less()), at => set(Mathf.Max(min, get() - step))).Works = less;
+            Add(to, new Rect(510f, y, RowH, RowH), down => Look("plus", down, more()), at => set(Mathf.Min(max, get() + step))).Works = more;
+        }
+
+        private static string Look(string name, bool lit, bool available)
+        {
+            return "watch:" + name + (!available ? ":dim" : lit ? ":down" : "");
+        }
+
+        private static void Cell(Page stats, int place, string name, Func<string> read)
+        {
+            Reading(stats, new Rect(CellX + place % 2 * CellStepX, CellY + place / 2 * CellStepY, 296f, 112f), name, read);
+        }
+
+        private static void Reading(Page to, Rect box, string name, Func<string> read)
+        {
+            float middle = box.center.y;
+            Write(to, new Rect(box.x + 14f, middle - 42f, box.width - 28f, 32f), () => name, Music.Soft, false);
+            Write(to, new Rect(box.x + 14f, middle - 12f, box.width - 28f, 54f), read, Music.Led, true);
+        }
+
+        private static string Tenths(float seconds)
+        {
+            return Music.Clock(seconds) + "." + (int)(seconds * 10f) % 10;
+        }
+
+        private static string Survived(float seconds)
+        {
+            return seconds <= 0f ? "-" : Music.Clock(seconds);
+        }
+
+        private static void ShowCover(Renderer cover)
+        {
+            Texture picture = Music.Cover;
+            if (picture == null)
+            {
+                Show(cover, "music:nocover");
+                return;
+            }
+            Rect middle = Music.Middle(picture);
+            cover.material.mainTexture = picture;
+            cover.material.mainTextureOffset = middle.position;
+            cover.material.mainTextureScale = middle.size;
+        }
+
+        private static bool Build()
+        {
+            if (Time.unscaledTime < nextSearch)
+                return false;
+            nextSearch = Time.unscaledTime + 1f;
+            VRRig rig = VRRig.LocalRig;
+            original = rig == null ? null : rig.huntComputer;
+            if (original == null || Find(original.transform, "HuntWatch_ScreenLocal") == null)
+                return false;
+            Transform left = original.transform.parent, hand = Wrist == Wrist.Left ? left : left.parent.Find("hand.R");
+            if (hand == null)
+                return false;
+
+            watch = UnityEngine.Object.Instantiate(original, hand, false);
+            watch.name = "Fern Watch";
+            watch.SetActive(false);
+            builtFor = Wrist;
+            if (Wrist == Wrist.Right)
+            {
+                Vector3 place = original.transform.localPosition;
+                Quaternion turn = original.transform.localRotation;
+                watch.transform.localPosition = new Vector3(-place.x, place.y, place.z);
+                watch.transform.localRotation = new Quaternion(turn.x, -turn.y, -turn.z, turn.w);
+            }
+            Transform screen = Find(watch.transform, "HuntWatch_ScreenLocal");
+            foreach (Canvas canvas in watch.GetComponentsInChildren<Canvas>(true))
+                if (canvas != null)
+                    UnityEngine.Object.DestroyImmediate(canvas.gameObject);
+            foreach (MonoBehaviour script in watch.GetComponentsInChildren<MonoBehaviour>(true))
+                if (script != null)
+                    UnityEngine.Object.DestroyImmediate(script);
+            foreach (Collider collider in watch.GetComponentsInChildren<Collider>(true))
+                UnityEngine.Object.DestroyImmediate(collider);
+            foreach (Transform part in watch.GetComponentsInChildren<Transform>(true))
+                if (part != watch.transform)
+                    part.gameObject.SetActive(true);
+            foreach (Renderer part in watch.GetComponentsInChildren<Renderer>(true))
+                part.sharedMaterial = Art.Unlit(null, new Color32(23, 58, 20, 255));
+
+            face = new GameObject("Face").transform;
+            face.SetParent(screen, false);
+            face.localPosition = new Vector3(0f, 0f, ScreenOut);
+            face.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+            GameObject back = Art.Primitive(face, PrimitiveType.Cube, "Back");
+            back.transform.localPosition = new Vector3(0f, 0f, 0.0036f);
+            back.transform.localScale = new Vector3(FaceW * Pixel, FaceH * Pixel, 0.007f);
+            back.GetComponent<Renderer>().material = Art.Unlit(null, new Color32(16, 24, 12, 255));
+
+            Pages.Clear();
+            BuildPages();
+            BuildHelp();
+            alert = new GameObject("Alert").transform;
+            alert.SetParent(face, false);
+            Plain(alert, AlertBox, 0f, new Color(0.12f, 0.12f, 0.12f));
+            alertStripe = Plain(alert, new Rect(AlertBox.x, AlertBox.y, 16f, AlertBox.height), 0.0006f, Color.white);
+            alertText = Text(alert, new Rect(AlertBox.x + 30f, AlertBox.y + 8f, AlertBox.width - 44f, AlertBox.height - 16f), Color.white, true, TextAlignmentOptions.MidlineLeft);
+            alert.gameObject.SetActive(false);
+            nextWord = 0f;
+            return true;
+        }
+
+        private static Transform Find(Transform parent, string name)
+        {
+            foreach (Transform child in parent.GetComponentsInChildren<Transform>(true))
+                if (child.name == name)
+                    return child;
+            return null;
+        }
+
+        private static Page NewPage(string background)
+        {
+            Page made = new Page { Root = new GameObject(background).transform };
+            made.Root.SetParent(face, false);
+            Picture(made.Root, background, new Rect(0f, 0f, FaceW, FaceH), 0f);
+            Pages.Add(made);
+            return made;
+        }
+
+        private static Key Add(Page to, Rect box, Func<bool, string> art, Action<Vector2> press)
+        {
+            Key key = new Key { Box = box, Art = art, Press = press, Face = Picture(to.Root, art(false), box, 0.0006f) };
+            to.Keys.Add(key);
+            return key;
+        }
+
+        private static TextMeshPro Write(Page to, Rect box, Func<string> read, Color color, bool bold, TextAlignmentOptions side = TextAlignmentOptions.Center)
+        {
+            TextMeshPro text = Text(to.Root, box, color, bold, side);
+            to.Labels.Add(new Label { Text = text, Read = read });
+            return text;
+        }
+
+        private static Transform Bar(Page to)
+        {
+            return Plain(to.Root, Track, 0.0006f, Music.Led).transform;
+        }
+
+        private static void Fill(Transform bar, Rect track, float part)
+        {
+            bar.gameObject.SetActive(part > 0.001f);
+            Place(bar, new Rect(track.x, track.y, track.width * Mathf.Clamp(part, 0.001f, 1f), track.height), 0.0006f);
+        }
+
+        private static Renderer Plain(Transform parent, Rect box, float raise, Color color)
+        {
+            GameObject quad = Art.Primitive(parent, PrimitiveType.Quad, "Plain");
+            Place(quad.transform, box, raise);
+            Renderer renderer = quad.GetComponent<Renderer>();
+            renderer.material = Art.Unlit(null, color);
+            return renderer;
+        }
+
+        private static Renderer Picture(Transform parent, string piece, Rect box, float raise)
+        {
+            Renderer renderer = Plain(parent, box, raise, Color.white);
+            Show(renderer, piece);
+            return renderer;
+        }
+
+        private static void Show(Renderer renderer, string piece)
+        {
+            Rect at = Sheet.Pieces[piece];
+            Material material = renderer.material;
+            material.mainTexture = Art.Atlas;
+            material.mainTextureScale = new Vector2(at.width / Sheet.Width, at.height / Sheet.Height);
+            material.mainTextureOffset = new Vector2(at.x / Sheet.Width, 1f - at.yMax / Sheet.Height);
+        }
+
+        private static void Place(Transform thing, Rect box, float raise)
+        {
+            thing.localPosition = new Vector3((box.center.x - FaceW / 2f) * Pixel, (FaceH / 2f - box.center.y) * Pixel, -raise);
+            thing.localScale = new Vector3(box.width * Pixel, box.height * Pixel, 1f);
+        }
+
+        private static TextMeshPro Text(Transform parent, Rect box, Color color, bool bold, TextAlignmentOptions side)
+        {
+            const float scale = 0.02f;
+            TextMeshPro text = new GameObject("Text").AddComponent<TextMeshPro>();
+            text.transform.SetParent(parent, false);
+            Place(text.transform, box, 0.0012f);
+            text.transform.localScale = Vector3.one * scale;
+            text.rectTransform.sizeDelta = new Vector2(box.width * Pixel / scale, box.height * Pixel / scale);
+            if (Letters() != null)
+                text.font = Letters();
+            text.richText = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = box.height * Pixel / scale * 7.5f;
+            text.fontSizeMin = text.fontSizeMax * 0.55f;
+            text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            text.color = color;
+            text.alignment = side;
+            return text;
+        }
+
+        private static TMP_FontAsset Letters()
+        {
+            if (fontTried)
+                return font;
+            fontTried = true;
+            try
+            {
+                font = TMP_FontAsset.CreateFontAsset("Arial", "Regular", 72);
+                if (font != null)
+                    foreach (string family in new[] { "Yu Gothic", "Malgun Gothic", "Microsoft YaHei" })
+                    {
+                        TMP_FontAsset more = TMP_FontAsset.CreateFontAsset(family, "Regular", 72);
+                        if (more == null)
+                            continue;
+                        if (font.fallbackFontAssetTable == null)
+                            font.fallbackFontAssetTable = new List<TMP_FontAsset>();
+                        font.fallbackFontAssetTable.Add(more);
+                    }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("Watch uses the game's own font: " + e.Message);
+            }
+            return font;
+        }
+    }
+}

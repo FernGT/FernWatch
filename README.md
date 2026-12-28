@@ -1,0 +1,47 @@
+# FernWatch
+
+a watch for gorilla tag that u can actually use :) no menu or anything, just a watch
+
+![what the watch looks like](art/preview.png)
+
+## what's on it
+
+- **music** - shows what's playing on ur pc, and u can pause, skip and all that
+- **timer** - a stopwatch, and how long u last without getting tagged
+- **lobby** - the code, who's tagged, and an arrow to the closest person
+- **stats** - fps, ping, speed, ur tags and the region
+- **settings** - how big it is, and what alerts u get
+
+it also tells u when someone joins or leaves, when u get tagged, and when the lobby master changes
+
+## how to get it
+
+u need gorilla tag on steam with [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) already on it
+
+1. close the game
+2. download `FernWatch.dll` from [releases](https://github.com/FernGT/FernWatch/releases)
+3. put it in `Gorilla Tag\BepInEx\plugins`
+4. open the game and look at ur left wrist!!
+
+## how to use it
+
+- hold **X** on ur left controller and tap the watch with ur other hand
+- tap the **fern** text to go to the next page
+
+that's it. it also tells u this the first time u use it
+
+## good to know
+
+- it's a mod so use it at ur own risk
+- some songs or apps don't say how long the song is, so it just shows `-:--`
+- ur settings are in `Gorilla Tag\FernWatch\config.cfg`
+- not made by or connected to Another Axiom (the people who make gorilla tag)
+
+## credits
+
+the watch part is based on code from [ii Reborn](https://github.com/iimenu/project) (changed december 2026), so thank u to them!!
+
+- Portions Copyright (C) 2025-2026 Goldentrophy Software
+- Portions Copyright (C) 2026 The iiMenu Contributors
+
+it uses the same license they do, GPL-3.0. u can use and change the code, just share urs too if u put it out. the full thing is in [LICENSE](LICENSE)
