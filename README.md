@@ -2,6 +2,8 @@
 
 a watch for gorilla tag that u can actually use :) no menu or anything, just a watch
 
+https://github.com/user-attachments/assets/5899cc3b-9cb9-4404-8c2b-439132f7be27
+
 ![what the watch looks like](art/preview.png)
 
 ## what's on it
