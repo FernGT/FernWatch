@@ -382,19 +382,24 @@ namespace FernWatch
         private static void BuildBoard()
         {
             board = MakePage("watch:face:board");
-            Key[] rows = new Key[Board.PerPage];
-            Renderer[] colors = new Renderer[rows.Length];
-            TextMeshPro[] names = new TextMeshPro[rows.Length], notes = new TextMeshPro[rows.Length];
+            Key[] rows = new Key[Board.PerPage], voices = new Key[Board.PerPage];
+            Renderer[] colors = new Renderer[rows.Length], mine = new Renderer[rows.Length], talks = new Renderer[rows.Length];
+            TextMeshPro[] names = new TextMeshPro[rows.Length], above = new TextMeshPro[rows.Length], notes = new TextMeshPro[rows.Length];
             Person[] shown = new Person[rows.Length];
             for (int i = 0; i < rows.Length; i++)
             {
                 int place = i;
                 Rect box = new Rect(CellX + i % 2 * CellStepX, 106f + i / 2 * 58f, 296f, 54f);
-                rows[i] = Add(board, box, down => shown[place] != null && shown[place].Me ? "watch:row:me" : "watch:row" + (down ? ":down" : ""), at => OpenReport(shown[place]));
+                rows[i] = Add(board, new Rect(box.x, box.y, 238f, 54f), down => "watch:row" + (down ? ":down" : ""), at => OpenReport(shown[place]));
+                mine[i] = Picture(board.Root, "watch:row:me", box, 0.0006f);
+                voices[i] = Add(board, new Rect(box.x + 242f, box.y, 54f, 54f), down => shown[place] == null ? "watch:voice" : Board.VoiceArt(shown[place].Talking, shown[place].Muted, shown[place].Locked, down), at => { Board.Mute(shown[place]); nextList = 0f; });
+                talks[i] = Picture(board.Root, "watch:talking", new Rect(box.x + 249f, box.y + 7f, 40f, 40f), 0.0012f);
+                voices[i].Works = () => shown[place] != null && !shown[place].Me && !shown[place].Locked;
                 rows[i].Works = () => shown[place] != null && !shown[place].Me;
                 colors[i] = Plain(board.Root, new Rect(box.x + 12f, box.y + 12f, 30f, 30f), 0.0012f, Color.white);
-                names[i] = Text(board.Root, new Rect(box.x + 52f, box.y + 9f, 154f, 36f), Color.white, true, TextAlignmentOptions.MidlineLeft);
-                notes[i] = Text(board.Root, new Rect(box.x + 208f, box.y + 13f, 78f, 28f), Music.Soft, false, TextAlignmentOptions.MidlineRight);
+                names[i] = Text(board.Root, new Rect(box.x + 52f, box.y + 9f, 178f, 36f), Color.white, true, TextAlignmentOptions.MidlineLeft);
+                above[i] = Text(board.Root, new Rect(box.x + 52f, box.y + 3f, 178f, 28f), Color.white, true, TextAlignmentOptions.MidlineLeft);
+                notes[i] = Text(board.Root, new Rect(box.x + 52f, box.y + 27f, 178f, 23f), Music.Soft, false, TextAlignmentOptions.MidlineLeft);
             }
             Func<bool> more = () => Board.Parts > 1;
             Key back = Add(board, new Rect(18f, 400f, 604f, 62f), down => "watch:goback" + (down ? ":down" : ""), at => Open(null));
@@ -420,13 +425,18 @@ namespace FernWatch
                 {
                     Person person = shown[i] = Board.At(i);
                     bool here = person != null;
-                    rows[i].Face.enabled = colors[i].enabled = here;
-                    names[i].text = here ? person.Name : "";
+                    colors[i].enabled = here;
+                    mine[i].enabled = here && person.Me;
+                    rows[i].Face.enabled = here && !person.Me;
+                    voices[i].Face.enabled = here && !person.Me;
+                    talks[i].enabled = here && person.Me && person.Talking;
+                    names[i].text = here && person.Note == "" ? person.Name : "";
+                    above[i].text = here && person.Note != "" ? person.Name : "";
                     notes[i].text = here ? person.Note : "";
                     if (!here)
                         continue;
                     colors[i].material.color = person.Color;
-                    names[i].color = person.Paint;
+                    names[i].color = above[i].color = person.Paint;
                     notes[i].color = Board.NotePaint(person);
                 }
                 back.Face.enabled = !more();

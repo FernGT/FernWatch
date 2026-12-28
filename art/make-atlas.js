@@ -43,7 +43,7 @@ const podium = draw(["....###....", "....###....", "....###....", "....###....",
 const backArrow = "M5 1h1v9H5zM4 2h1v7H4zM3 3h1v5H3zM2 4h1v3H2zM1 5h1v1H1zM6 4h4v3H6z", nextArrow = "M5 1h1v9H5zM6 2h1v7H6zM7 3h1v5H7zM8 4h1v3H8zM9 5h1v1H9zM1 4h4v3H1z";
 for (const [s, c] of [["", "on"], [":down", "on down"], [":dim", "off"]]) add(`watch:players${s}`, 266, 58, `nav slim side ${c}`, mediaIcon(podium, 33));
 for (const [s, c] of [["", "on"], [":down", "on down"]]) {
-  add(`watch:row${s}`, 296, 54, `nav slim ${c}`);
+  add(`watch:row${s}`, 238, 54, `nav slim ${c}`);
   add(`watch:goback${s}`, 604, 62, `nav slim side ${c}`, mediaIcon(backArrow, 33));
   add(`watch:backhalf${s}`, 296, 62, `nav slim side ${c}`, mediaIcon(backArrow, 33));
   add(`watch:nexthalf${s}`, 296, 62, `nav slim side ${c}`, mediaIcon(nextArrow, 33));
@@ -55,6 +55,11 @@ for (const [s, c] of [["", "on"], [":down", "on down"], [":dim", "off"]]) {
   add(`watch:go${s}`, 296, 62, `nav slim ${c}`, "<b>JOIN</b>");
 }
 for (const [s, c] of [["", "on"], [":down", "on down"]]) add(`watch:key${s}`, 58, 53, `nav slim ${c}`);
+const speaker = ["...........", "....#......", "...##......", "#####......", "#####......", "#####......", "#####......", "#####......", "...##......", "....#......", "..........."];
+const beside = (rows) => draw(speaker.map((row, i) => row.slice(0, 6) + (rows[i] || ".....")));
+const quiet = beside([]), talking = beside(["", "..#..", "...#.", "#..#.", ".#..#", ".#..#", ".#..#", "#..#.", "...#.", "..#.."]), muted = beside(["", "", "", "#...#", ".#.#.", "..#..", ".#.#.", "#...#"]);
+for (const [s, d, c] of [["", quiet, "on"], [":down", quiet, "on down"], [":dim", quiet, "off"], [":talking", talking, "on talks"], [":muted", muted, "on door"], [":muted:down", muted, "on down"], [":muted:dim", muted, "off"]]) add(`watch:voice${s}`, 54, 54, `nav slim ${c}`, mediaIcon(d, 33));
+add("watch:talking", 40, 40, "talk", mediaIcon(talking, 33));
 add("watch:row:me", 296, 54, "slot");
 add("watch:arrow", 100, 100, "arrow", mediaIcon("M5 0h1v1H5zM4 1h3v1H4zM3 2h5v1H3zM2 3h7v1H2zM1 4h9v1H1zM4 5h3v6H4z", 88));
 
@@ -91,6 +96,6 @@ body>div,.abs{position:absolute;overflow:hidden}
 .leaves{position:absolute;inset:0;background:url(leaves.jpg) center/cover;filter:brightness(.36) saturate(1.1)}
 .nav{display:grid;place-content:center;background:#444;border:6px outset #808080}.nav.off{color:#666;background:#333;border-color:#555}
 .card::after{content:"";position:absolute;inset:0;border:6px groove #393939}.slot{background:#000;border:4px inset #808080}
-.nav b{font:bold 50px Arial;color:#00e800}.nav.slim b{font-size:40px}.nav.off b{color:#666}.nav.erase.on{color:#ff8a00}.nav.door.on{color:#ff3b30}.nav.slim{border-width:4px}.nav.side{justify-content:start;padding-left:14px}.arrow{display:grid;place-content:center;background:#000;color:#00e800}.nav.mini{background:#10180c}.nav.mini span{font-size:62px}.mini em{position:absolute;right:8px;top:10px;display:grid;gap:4px}.mini u{width:9px;height:8px;background:#555}.mini u.here{background:#00e800}.nav.down{background:#222;border-style:inset;color:#00e800}
+.nav b{font:bold 50px Arial;color:#00e800}.nav.slim b{font-size:40px}.nav.off b{color:#666}.nav.erase.on{color:#ff8a00}.nav.talks{color:#00e800}.talk{display:grid;place-content:center;color:#00e800;background:#000}.nav.door.on{color:#ff3b30}.nav.slim{border-width:4px}.nav.side{justify-content:start;padding-left:14px}.arrow{display:grid;place-content:center;background:#000;color:#00e800}.nav.mini{background:#10180c}.nav.mini span{font-size:62px}.mini em{position:absolute;right:8px;top:10px;display:grid;gap:4px}.mini u{width:9px;height:8px;background:#555}.mini u.here{background:#00e800}.nav.down{background:#222;border-style:inset;color:#00e800}
 .mini,.none{display:grid;place-content:center}.none{background:#10180c}.mini span,.none span{padding:0 .12em .12em;font:italic bold 78px/1.1 var(--serif);letter-spacing:-.02em;background:linear-gradient(#ff0,#ff8a00 45%,#d00000 55%,#ffd000);-webkit-background-clip:text;color:transparent;filter:drop-shadow(2px 2px 0 #5a1500) drop-shadow(2px 2px 0 #2c0a00)}.none span{font-size:56px}
 </style>${pieces.map((p) => `<div class="${p.cls}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;${p.style}">${p.html}</div>`).join("")}`);

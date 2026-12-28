@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/5899cc3b-9cb9-4404-8c2b-439132f7be27
 - **music** - shows what's playing on ur pc, and u can pause, skip and all that
 - **timer** - a stopwatch, and how long u last without getting tagged
 - **lobby** - the code, who's tagged, and an arrow to the closest person
-- **leaderboard** - tap the player count on the lobby page to see everyone, and tap a name if u need to report them
+- **leaderboard** - tap the player count on the lobby page to see everyone, and tap a name if u need to report them. the speaker next to a name goes green when they talk, and tapping it mutes them
 - **join by code** - when ur not in a lobby, tap JOIN on the lobby page and type the code
 - **stats** - fps, ping, speed, ur tags and the region
 - **settings** - how big it is, and what alerts u get

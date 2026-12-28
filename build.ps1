@@ -9,7 +9,7 @@ $out = Join-Path $PSScriptRoot "FernWatch.dll"
 $refs = @("mscorlib", "netstandard", "System", "System.Core", "Assembly-CSharp", "Unity.InputSystem",
     "UnityEngine", "UnityEngine.CoreModule", "UnityEngine.PhysicsModule",
     "UnityEngine.ImageConversionModule", "UnityEngine.VRModule", "UnityEngine.XRModule", "UnityEngine.UI", "UnityEngine.UIModule",
-    "UnityEngine.TextRenderingModule", "UnityEngine.UnityWebRequestModule", "Unity.TextMeshPro", "PhotonUnityNetworking", "PhotonRealtime", "Photon3Unity3D") |
+    "UnityEngine.TextRenderingModule", "UnityEngine.UnityWebRequestModule", "Unity.TextMeshPro", "PhotonUnityNetworking", "PhotonRealtime", "Photon3Unity3D", "PhotonVoice", "PhotonVoice.API", "PhotonVoice.PUN") |
     ForEach-Object { "/r:" + (Join-Path $managed "$_.dll") }
 $refs += @("BepInEx", "0Harmony") | ForEach-Object { "/r:" + (Join-Path $core "$_.dll") }
 

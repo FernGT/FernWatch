@@ -10,7 +10,7 @@ namespace FernWatch
         public int Id;
         public string UserId, Name, Note;
         public Color Color, Paint;
-        public bool Me;
+        public bool Me, Talking, Muted, Locked;
     }
 
     internal static class Board
@@ -58,12 +58,75 @@ namespace FernWatch
 
         public static bool TargetHere()
         {
-            if (Target == null || !Lobby.InLobby)
+            return Here(Target);
+        }
+
+        private static bool Here(Person person)
+        {
+            if (person == null || !Lobby.InLobby)
                 return false;
             foreach (NetPlayer player in NetworkSystem.Instance.PlayerListOthers)
-                if (player != null && player.ActorNumber == Target.Id && player.UserId == Target.UserId)
+                if (player != null && player.ActorNumber == person.Id && player.UserId == person.UserId)
                     return true;
             return false;
+        }
+
+        private static RigContainer HolderOf(NetPlayer player)
+        {
+            foreach (RigContainer holder in VRRigCache.ActiveRigContainers)
+                if (holder != null && holder.Creator != null && holder.Creator.ActorNumber == player.ActorNumber)
+                    return holder;
+            return null;
+        }
+
+        private static void Listen(Person person)
+        {
+            if (person.Me)
+            {
+                person.Talking = NetworkSystem.Instance.LocalRecorder != null && NetworkSystem.Instance.LocalRecorder.IsCurrentlyTransmitting;
+                return;
+            }
+            RigContainer holder = HolderOf(person.Player);
+            if (holder == null)
+                return;
+            person.Muted = holder.IsMuted;
+            person.Locked = holder.IsMutedFor(RigContainer.MuteReason.Banned | RigContainer.MuteReason.OversizedStream | RigContainer.MuteReason.Room);
+            VRRig rig = holder.Rig;
+            bool robot = rig != null && (rig.remoteUseReplacementVoice || rig.localUseReplacementVoice || GorillaNetworking.GorillaComputer.instance != null && GorillaNetworking.GorillaComputer.instance.voiceChatOn == "FALSE");
+            person.Talking = !person.Muted && (robot ? rig.SpeakingLoudness > rig.replacementVoiceLoudnessThreshold : holder.Voice != null && holder.Voice.IsSpeaking);
+        }
+
+        internal static string VoiceArt(bool talking, bool muted, bool locked, bool down)
+        {
+            return "watch:voice" + (muted ? ":muted" : talking && !down ? ":talking" : "") + (locked ? ":dim" : down ? ":down" : "");
+        }
+
+        public static void Mute(Person person)
+        {
+            RigContainer holder = Here(person) ? HolderOf(person.Player) : null;
+            if (holder == null)
+                return;
+            try
+            {
+                bool mute = !holder.IsMuted;
+                foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+                {
+                    if (line == null || line.playerActorNumber != person.Id || line.muteButton == null)
+                        continue;
+                    line.muteButton.isOn = mute;
+                    line.PressButton(mute, GorillaPlayerLineButton.ButtonType.Mute);
+                }
+                PlayerPrefs.SetInt(person.UserId, mute ? 1 : 0);
+                PlayerPrefs.Save();
+                holder.hasManualMute = true;
+                holder.SetMuted(RigContainer.MuteReason.Manual, mute);
+                holder.RefreshVoiceChat();
+                GorillaScoreboardTotalUpdater.ReportMute(person.Player, mute ? 1 : 0);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("Muting didn't work: " + e);
+            }
         }
 
         public static void Look()
@@ -91,6 +154,7 @@ namespace FernWatch
                 person.Color = rig == null ? Color.gray : rig.playerColor;
                 person.Paint = tagged ? Orange : Color.white;
                 person.Note = !mine && JustReported(person.UserId, Time.unscaledTime) ? "reported" : master != null && master.ActorNumber == person.Id ? "master" : tagged ? "tagged" : "";
+                Listen(person);
                 People.Add(person);
             }
             People.Sort((a, b) => a.Id.CompareTo(b.Id));
