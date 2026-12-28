@@ -63,7 +63,7 @@ namespace FernWatch
         private static bool onComputer, clicking;
         private static Wrist builtFor;
         private static readonly List<Page> Pages = new List<Page>();
-        private static Page always, help, board, report, opened;
+        private static Page always, help, update, board, report, opened;
         private static int page;
         private static TextMeshPro alertText;
         private static Renderer alertStripe;
@@ -104,6 +104,10 @@ namespace FernWatch
             if (help.Root.gameObject.activeSelf == Understood)
                 help.Root.gameObject.SetActive(!Understood);
             Refresh(help, words);
+            bool asking = Understood && Updates.Asking;
+            if (update.Root.gameObject.activeSelf != asking)
+                update.Root.gameObject.SetActive(asking);
+            Refresh(update, words);
             ShowAlert();
             ControllerInputPoller input = ControllerInputPoller.instance;
             bool holding = input != null && input.leftControllerPrimaryButton || keyboard != null && keyboard.xKey.isPressed;
@@ -179,7 +183,7 @@ namespace FernWatch
 
         private static Key Reach(Vector2 at)
         {
-            return !Understood ? Under(help, at) : Under(always, at) ?? Under(Current, at);
+            return !Understood ? Under(help, at) : Updates.Asking ? Under(update, at) : Under(always, at) ?? Under(Current, at);
         }
 
         public static void Remove()
@@ -485,6 +489,25 @@ namespace FernWatch
             help.Root.gameObject.SetActive(!Understood);
         }
 
+        private static void BuildUpdate()
+        {
+            update = new Page { Root = new GameObject("Update").transform };
+            update.Root.SetParent(face, false);
+            update.Root.localPosition = new Vector3(0f, 0f, -0.003f);
+            Picture(update.Root, "watch:face:help", new Rect(0f, 0f, FaceW, FaceH), 0f);
+            Write(update, new Rect(24f, 20f, 592f, 62f), () => "your watch is outdated", Color.white, true);
+            Write(update, new Rect(34f, 102f, 572f, 48f), () => "would you like to update?", Music.Led, true);
+            Write(update, new Rect(34f, 154f, 572f, 40f), () => "you have " + Plugin.Version + ", the new one is " + Updates.Found, Music.Soft, false);
+            Write(update, new Rect(34f, 230f, 572f, 40f), () => "yes opens github and closes the game", Color.white, false);
+            Write(update, new Rect(34f, 278f, 572f, 40f), () => "no lets you keep using this one", Color.white, false);
+            Rect yes = new Rect(LeftX, Row3, HalfW, RowH), no = new Rect(RightX, Row3, HalfW, RowH);
+            Add(update, yes, down => Look("half", down, true), at => Updates.Yes());
+            Write(update, Middle(yes), () => "YES", Music.Led, true);
+            Add(update, no, down => Look("half", down, true), at => Updates.No());
+            Write(update, Middle(no), () => "NO", Color.white, true);
+            update.Root.gameObject.SetActive(false);
+        }
+
         private static void Choice(Page to, Rect box, string shape, string name, Func<string> read, Func<Color> paint, Action press, Func<bool> works)
         {
             Add(to, box, down => Look(shape, down, works()), at => press()).Works = works;
@@ -604,6 +627,7 @@ namespace FernWatch
             Pages.Clear();
             BuildPages();
             BuildHelp();
+            BuildUpdate();
             alert = new GameObject("Alert").transform;
             alert.SetParent(face, false);
             Plain(alert, AlertBox, 0f, new Color(0.12f, 0.12f, 0.12f));

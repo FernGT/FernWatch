@@ -38,6 +38,13 @@ on pc:
 
 that's it. it also tells u this the first time u use it
 
+## updates
+
+when the game starts, the watch asks github if there's a new version. if there is, it asks if u want to update:
+
+- **yes** opens this page and closes the game, then u just swap the `FernWatch.dll` for the new one
+- **no** lets u keep using the one u have (it asks again next time u open the game)
+
 ## good to know
 
 - it's a mod so use it at ur own risk

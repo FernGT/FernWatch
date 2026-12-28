@@ -6,9 +6,10 @@ using UnityEngine;
 
 namespace FernWatch
 {
-    [BepInPlugin("fern.watch", "FernWatch", "1.1.0")]
+    [BepInPlugin("fern.watch", "FernWatch", Version)]
     public class Plugin : BaseUnityPlugin
     {
+        internal const string Version = "1.2.0";
         internal static ManualLogSource Log;
 
         private void Awake()
@@ -34,7 +35,7 @@ namespace FernWatch
 
     internal class Runner : MonoBehaviour
     {
-        private bool music = true, tags = true, survival = true, alerts = true;
+        private bool music = true, tags = true, survival = true, alerts = true, updates = true;
         private float nextSave;
 
         private void LateUpdate()
@@ -44,6 +45,7 @@ namespace FernWatch
             Run("Tag count", MyTags.Tick, ref tags);
             Run("Survival timer", Survival.Tick, ref survival);
             Run("Alerts", Alerts.Tick, ref alerts);
+            Run("Update check", Updates.Tick, ref updates);
             if (Watch.Works)
             {
                 Run("Watch", Watch.Tick, ref Watch.Works);
