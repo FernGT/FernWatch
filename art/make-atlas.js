@@ -1,5 +1,5 @@
 const fs = require("fs"), path = require("path");
-const W = 1288, H = 3776, GAP = 8;
+const W = 1288, H = 3904, GAP = 8;
 const pieces = [];
 const add = (key, w, h, cls, html = "", style = "") => pieces.push({ key, w, h, cls, html, style });
 const inner = (x, y, w, h, cls, html = "", style = "") => `<div class="abs ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${style}">${html}</div>`;
@@ -14,7 +14,7 @@ const watchPages = {
   watch: inner(138, 226, 364, 112, "slot") + inner(138, 346, 364, 112, "slot"),
   alerts: "",
 };
-const extraPages = { board: "", report: inner(18, 106, 604, 112, "slot") };
+const extraPages = { board: "", report: inner(18, 106, 604, 112, "slot"), keys: inner(18, 106, 604, 64, "slot") };
 Object.entries(watchPages).forEach(([n, boxes], i, all) => {
   add(`watch:face:${n}`, 640, 480, "card", `<div class="leaves"></div>` + inner(18, 18, 320, 80, "slot") + boxes);
   add(`watch:logo:${i}`, 276, 92, "nav on slim mini", "<span>fern</span>" + `<em>${all.map((_, k) => `<u class="${k === i ? "here" : ""}"></u>`).join("")}</em>`);
@@ -48,6 +48,13 @@ for (const [s, c] of [["", "on"], [":down", "on down"]]) {
   add(`watch:backhalf${s}`, 296, 62, `nav slim side ${c}`, mediaIcon(backArrow, 33));
   add(`watch:nexthalf${s}`, 296, 62, `nav slim side ${c}`, mediaIcon(nextArrow, 33));
 }
+add("watch:join", 194, 156, "nav on", "<b>JOIN</b>");
+add("watch:join:down", 194, 156, "nav on down", "<b>JOIN</b>");
+for (const [s, c] of [["", "on"], [":down", "on down"], [":dim", "off"]]) {
+  add(`watch:erase${s}`, 120, 53, `nav slim erase ${c}`, mediaIcon("M4 2h7v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM2 6h1v1H2zM3 7h1v1H3zM4 8h7v1H4zM10 3h1v5H10zM5 4h1v1H5zM7 4h1v1H7zM6 5h1v1H6zM5 6h1v1H5zM7 6h1v1H7z", 40));
+  add(`watch:go${s}`, 296, 62, `nav slim ${c}`, "<b>JOIN</b>");
+}
+for (const [s, c] of [["", "on"], [":down", "on down"]]) add(`watch:key${s}`, 58, 53, `nav slim ${c}`);
 add("watch:row:me", 296, 54, "slot");
 add("watch:arrow", 100, 100, "arrow", mediaIcon("M5 0h1v1H5zM4 1h3v1H4zM3 2h5v1H3zM2 3h7v1H2zM1 4h9v1H1zM4 5h3v6H4z", 88));
 
@@ -84,6 +91,6 @@ body>div,.abs{position:absolute;overflow:hidden}
 .leaves{position:absolute;inset:0;background:url(leaves.jpg) center/cover;filter:brightness(.36) saturate(1.1)}
 .nav{display:grid;place-content:center;background:#444;border:6px outset #808080}.nav.off{color:#666;background:#333;border-color:#555}
 .card::after{content:"";position:absolute;inset:0;border:6px groove #393939}.slot{background:#000;border:4px inset #808080}
-.nav.door.on{color:#ff3b30}.nav.slim{border-width:4px}.nav.side{justify-content:start;padding-left:14px}.arrow{display:grid;place-content:center;background:#000;color:#00e800}.nav.mini{background:#10180c}.nav.mini span{font-size:62px}.mini em{position:absolute;right:8px;top:10px;display:grid;gap:4px}.mini u{width:9px;height:8px;background:#555}.mini u.here{background:#00e800}.nav.down{background:#222;border-style:inset;color:#00e800}
+.nav b{font:bold 50px Arial;color:#00e800}.nav.slim b{font-size:40px}.nav.off b{color:#666}.nav.erase.on{color:#ff8a00}.nav.door.on{color:#ff3b30}.nav.slim{border-width:4px}.nav.side{justify-content:start;padding-left:14px}.arrow{display:grid;place-content:center;background:#000;color:#00e800}.nav.mini{background:#10180c}.nav.mini span{font-size:62px}.mini em{position:absolute;right:8px;top:10px;display:grid;gap:4px}.mini u{width:9px;height:8px;background:#555}.mini u.here{background:#00e800}.nav.down{background:#222;border-style:inset;color:#00e800}
 .mini,.none{display:grid;place-content:center}.none{background:#10180c}.mini span,.none span{padding:0 .12em .12em;font:italic bold 78px/1.1 var(--serif);letter-spacing:-.02em;background:linear-gradient(#ff0,#ff8a00 45%,#d00000 55%,#ffd000);-webkit-background-clip:text;color:transparent;filter:drop-shadow(2px 2px 0 #5a1500) drop-shadow(2px 2px 0 #2c0a00)}.none span{font-size:56px}
 </style>${pieces.map((p) => `<div class="${p.cls}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;${p.style}">${p.html}</div>`).join("")}`);

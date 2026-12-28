@@ -9,7 +9,7 @@ namespace FernWatch
     [BepInPlugin("fern.watch", "FernWatch", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        internal const string Version = "1.2.0";
+        internal const string Version = "1.3.0";
         internal static ManualLogSource Log;
 
         private void Awake()

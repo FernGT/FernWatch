@@ -63,7 +63,7 @@ namespace FernWatch
         private static bool onComputer, clicking;
         private static Wrist builtFor;
         private static readonly List<Page> Pages = new List<Page>();
-        private static Page always, help, update, board, report, opened;
+        private static Page always, help, update, board, report, keys, opened;
         private static int page;
         private static TextMeshPro alertText;
         private static Renderer alertStripe;
@@ -270,7 +270,7 @@ namespace FernWatch
             touched = now;
             if (Time.unscaledTime < nextTap)
                 return;
-            nextTap = Time.unscaledTime + 0.35f;
+            nextTap = Time.unscaledTime + (opened == keys ? 0.12f : 0.35f);
             tagger.StartVibration(leftFinger, tagger.tapHapticStrength / 2f, tagger.tapHapticDuration);
             now.Press(at);
             nextWord = 0f;
@@ -329,7 +329,13 @@ namespace FernWatch
             Write(lobby, NameBox, () => LobbyInfo.Name, Color.white, true, TextAlignmentOptions.MidlineLeft);
             Write(lobby, DistanceBox, () => LobbyInfo.Distance, Music.Led, true, TextAlignmentOptions.MidlineLeft);
             Renderer arrow = Picture(lobby.Root, "watch:arrow", ArrowBox, 0.0006f);
-            Add(lobby, LowRight, down => Look("leave", down, Lobby.InLobby), at => Lobby.Disconnect()).Works = () => Lobby.InLobby;
+            Add(lobby, LowRight, down => Look(Lobby.InLobby ? "leave" : "join", down, true), at =>
+            {
+                if (Lobby.InLobby)
+                    Lobby.Disconnect();
+                else
+                    OpenKeys();
+            });
             lobby.Refresh = delegate
             {
                 LobbyInfo.Look();
@@ -361,6 +367,7 @@ namespace FernWatch
 
             BuildBoard();
             BuildReport();
+            BuildKeys();
             for (int i = 0; i < Pages.Count; i++)
                 Pages[i].Root.gameObject.SetActive(i == page);
         }
@@ -426,6 +433,46 @@ namespace FernWatch
                 backHalf.Face.enabled = next.Face.enabled = more();
             };
             board.Root.gameObject.SetActive(false);
+        }
+
+        private static void OpenKeys()
+        {
+            JoinCode.Open();
+            Open(keys);
+        }
+
+        private static void BuildKeys()
+        {
+            keys = MakePage("watch:face:keys");
+            Write(keys, new Rect(34f, 114f, 306f, 48f), () => JoinCode.Text.Length == 0 ? "type a code" : JoinCode.Text, Music.Led, true, TextAlignmentOptions.MidlineLeft);
+            keys.Labels[0].Paint = () => JoinCode.Text.Length == 0 ? Gray : (Color)Music.Led;
+            Write(keys, new Rect(346f, 120f, 262f, 36f), () => JoinCode.Status, Music.Soft, false, TextAlignmentOptions.MidlineRight);
+            string[] rows = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
+            float[] starts = { 18f, 18f, 48f, 78f };
+            for (int row = 0; row < rows.Length; row++)
+                for (int i = 0; i < rows[row].Length; i++)
+                {
+                    char letter = rows[row][i];
+                    Rect box = new Rect(starts[row] + i * 60.6f, 178f + row * 56f, 58f, 53f);
+                    Add(keys, box, down => "watch:key" + (down ? ":down" : ""), at => JoinCode.Type(letter));
+                    Text(keys.Root, new Rect(box.x + 6f, box.y + 6f, box.width - 12f, box.height - 12f), Color.white, true, TextAlignmentOptions.Center).text = letter.ToString();
+                }
+            Func<bool> any = () => JoinCode.Text.Length > 0 && !JoinCode.Joining;
+            Add(keys, new Rect(502f, 346f, 120f, 53f), down => Look("erase", down, any()), at => JoinCode.Erase()).Works = any;
+            Add(keys, new Rect(18f, 404f, 296f, 62f), down => "watch:backhalf" + (down ? ":down" : ""), at => Open(null));
+            Write(keys, new Rect(74f, 412f, 226f, 46f), () => "back", Color.white, true);
+            Add(keys, new Rect(326f, 404f, 296f, 62f), down => Look("go", down, JoinCode.Ready), at => JoinCode.Join()).Works = () => JoinCode.Ready;
+            keys.Refresh = delegate
+            {
+                if (Lobby.InLobby)
+                {
+                    JoinCode.Joined();
+                    Open(null);
+                    return;
+                }
+                JoinCode.Tick();
+            };
+            keys.Root.gameObject.SetActive(false);
         }
 
         private static void OpenReport(Person person)
