@@ -1,5 +1,5 @@
 const fs = require("fs"), path = require("path");
-const W = 1536, H = 1132, GAP = 8;
+const W = 1840, H = 1940, GAP = 8;
 const pieces = [];
 const add = (key, w, h, cls, html = "") => pieces.push({ key, w, h, cls, html });
 const inner = (x, y, w, h, cls, html = "") => `<div class="abs ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${html}</div>`;
@@ -8,7 +8,9 @@ const icon = (d) => `<svg viewBox="0 0 11 11" width="44" height="44" shape-rende
 
 add("news", 1120, 562, "card", `<div class="leaves"></div>` + inner(18, 6, 480, 96, "logo", "<span>fern</span>") + inner(516, 24, 586, 72, "title", "what's new")
   + inner(18, 104, 480, 368, "slot") + inner(516, 104, 586, 368, "slot") + inner(18, 494, 480, 48, "sign", "beware of the ferns."));
-add("tv", 1120, 562, "card", `<div class="leaves"></div>` + inner(10, 10, 1100, 468, "black") + inner(300, 486, 340, 66, "slot") + inner(792, 486, 110, 66, "slot"));
+add("tv", 1120, 562, "card", `<div class="leaves"></div>` + inner(10, 10, 1100, 468, "black") + inner(442, 486, 194, 66, "slot") + inner(792, 486, 110, 66, "slot"));
+add("front", 920, 800, "box", `<div class="leaves"></div>` + inner(20, 20, 880, 495, "black") + inner(20, 630, 280, 150, "grill") + inner(620, 630, 280, 150, "grill")
+  + inner(312, 630, 296, 68, "slot") + inner(312, 712, 140, 68, "slot") + inner(456, 702, 156, 84, "logo small", "<span>fern</span>"));
 
 const speaker = ["....#......", "...##......", "#####......", "#####......", "#####......", "#####......", "#####......", "...##......", "....#......"];
 const beside = (rows) => draw(["", ...speaker.map((row, i) => row.slice(0, 6) + (rows[i] || "....."))]);
@@ -16,15 +18,26 @@ const icons = {
   back: "M2 1h1v9H2zM8 1h1v9H8zM7 2h1v7H7zM6 3h1v5H6zM5 4h1v3H5zM4 5h1v1H4z", skip: "M8 1h1v9H8zM2 1h1v9H2zM3 2h1v7H3zM4 3h1v5H4zM5 4h1v3H5zM6 5h1v1H6z",
   play: "M3 1h1v9H3zM4 2h1v7H4zM5 3h1v5H5zM6 4h1v3H6zM7 5h1v1H7z", pause: "M3 1h2v9H3zM6 1h2v9H6z", stop: "M2 2h7v7H2z",
   sound: beside(["..#..", "...#.", "#..#.", ".#..#", ".#..#", ".#..#", "#..#.", "...#.", "..#.."]), muted: beside(["", "", "#...#", ".#.#.", "..#..", ".#.#.", "#...#"]),
+  loop: draw(["", "......#....", ".#######...", ".#....#..#.", ".#.......#.", ".#.......#.", ".#.......#.", ".#..#....#.", "...#######.", "....#......"]),
+  list: "M1 2h2v1H1zM4 2h6v1H4zM1 5h2v1H1zM4 5h6v1H4zM1 8h2v1H1zM4 8h6v1H4z",
   minus: "M1 4h9v3H1z", plus: "M4 1h3v9H4zM1 4h9v3H1z",
 };
 const looks = [["", "on"], [":down", "on down"], [":dim", "off"]];
-for (const [n, d] of Object.entries(icons)) for (const [s, c] of looks) add(n + s, 66, 66, `nav ${c}${n === "muted" ? " red" : ""}`, icon(d));
-for (const [s, c] of looks.slice(0, 2)) { add(`motd${s}`, 130, 66, `nav ${c}`, "<b>MOTD</b>"); add(`videos${s}`, 240, 66, `nav ${c}`, "<b>VIDEOS &gt;&gt;</b>"); }
+for (const [n, d] of Object.entries(icons)) for (const [s, c] of looks) add(n + s, 66, 66, `nav ${c}${n === "muted" ? " red" : n === "loop" && s !== ":dim" ? " plain" : ""}`, icon(d));
+add("looping", 66, 66, "nav on down lit", icon(icons.loop)); add("looping:down", 66, 66, "nav on down lit", icon(icons.loop));
+for (const [s, c] of looks.slice(0, 2)) { add(`motd${s}`, 130, 66, `nav ${c}`, "<b>MOTD</b>"); add(`videos${s}`, 240, 66, `nav ${c}`, "<b>VIDEOS &gt;&gt;</b>"); add(`return${s}`, 340, 66, `nav ${c}`, "<b>BRING IT BACK</b>"); add(`row${s}`, 460, 84, `nav ${c}`); }
+for (const [s, c] of looks) { add(`before${s}`, 130, 66, `nav ${c}`, "<b>&lt;&lt;</b>"); add(`after${s}`, 130, 66, `nav ${c}`, "<b>&gt;&gt;</b>"); }
+add("row:on", 460, 84, "nav on down lit");
+for (const [s, c] of looks.slice(0, 2)) add(`up${s}`, 130, 66, `nav ${c}`, "<b>UP</b>");
+const folder = `<svg class="abs" style="left:16px;top:16px" viewBox="0 0 12 11" width="54" height="50" shape-rendering="crispEdges"><path d="M0 1h5v1h7v8H0z" fill="#a87b00"/><path d="M0 4h12v6H0z" fill="#ffd400"/></svg>`;
+for (const [s, c] of [["", "on"], [":down", "on down"], [":on", "on down lit"]]) add(`folder${s}`, 460, 84, `nav ${c}`, folder);
+add("rear", 460, 400, "box", `<div class="leaves"></div>` + inner(60, 60, 340, 100, "logo", "<span>fern</span>") + inner(90, 190, 280, 110, "vents") + inner(20, 325, 420, 40, "sign", "beware of the ferns."));
+add("side", 236, 400, "box", `<div class="leaves"></div>` + inner(38, 200, 160, 160, "grill"));
+add("lid", 460, 236, "box", `<div class="leaves"></div>`);
 
 const columns = [{ x: 0, w: 1120 }, { x: 1128, w: W - 1128 }].map((c) => ({ ...c, cx: 0, cy: 0, row: 0 }));
 for (const p of pieces) {
-  const c = columns[p.w === 1120 ? 0 : 1];
+  const c = columns[p.w >= 900 ? 0 : 1];
   if (c.cx + p.w > c.w) { c.cy += c.row + GAP; c.cx = c.row = 0; }
   p.x = c.x + c.cx; p.y = c.cy; c.cx += p.w + GAP; c.row = Math.max(c.row, p.h);
   if (p.x + p.w > W || p.y + p.h > H) throw new Error("no room for " + p.key);
@@ -56,5 +69,9 @@ body>div,.abs{position:absolute;overflow:hidden}
 .title{text-align:center;font:italic bold 50px/68px var(--serif);text-shadow:3px 3px 4px #000}
 .sign{text-align:center;font:26px/48px "Courier New",monospace;color:#ddd;text-shadow:2px 2px 3px #000}
 .nav{display:grid;place-content:center;background:#444;border:6px outset #808080;color:#00e800}.nav.down{background:#222;border-style:inset}.nav.off{color:#666;background:#333;border-color:#555}
-.nav.red.on{color:#ff3b30}.nav b{font:bold 30px Arial}
+.nav.red.on{color:#ff3b30}.nav.plain{color:#ccc}.nav.lit{color:#ffd400}.nav b{font:bold 30px Arial}
+.box::after{content:"";position:absolute;inset:0;border:10px outset #6a6a6a}.box{background:#222}
+.grill{border:5px inset #808080;background:radial-gradient(circle,#000 0 4.2px,transparent 5px) 0 0/15px 15px,#3a3a3a}
+.vents{background:repeating-linear-gradient(#000 0 10px,#444 10px 22px);border:4px inset #808080}
+.logo.small span{font-size:62px}
 </style>${pieces.map((p) => `<div class="${p.cls}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">${p.html}</div>`).join("")}`);

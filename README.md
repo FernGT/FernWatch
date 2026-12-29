@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/5899cc3b-9cb9-4404-8c2b-439132f7be27
 - **join by code** - when ur not in a lobby, tap JOIN on the lobby page and type the code
 - **stats** - fps, ping, speed, ur tags and the region
 - **settings** - how big it is, and what alerts u get
-- **stump tv** - the message of the day board in the stump shows what's new, and plays ur own videos
+- **stump tv** - the message of the day board in the stump shows what's new, and plays ur own videos. there's a little tv on the desk u can take with u too
 
 it also tells u when someone joins or leaves, when u get tagged, and when the lobby master changes
 
@@ -47,8 +47,22 @@ that's it. it also tells u this the first time u use it
 put videos in `Gorilla Tag\FernWatch\videos` (normal mp4s work best), go to the message of the day board in the stump and hit **VIDEOS >>**
 
 - press the buttons with either hand, or hold **X** and click them on pc
+- the list button shows all ur videos so u can just pick one (folders work too, so u can have youtube, songs, movies and so on), and the loop button plays the same one forever
+- it plays mp4, mkv, mov, webm, avi, wmv, mpg, mpeg, m4v, ts, mts, m2ts, 3gp, 3g2, f4v and asf. if one won't play, the tv fixes it by itself with [ffmpeg](https://ffmpeg.org/download.html). if u don't have that, put `ffmpeg.exe` in `Gorilla Tag\FernWatch`
+- fixed copies go in `Gorilla Tag\FernWatch\converted`, ur own videos never get changed. copies u haven't watched for 2 weeks get deleted
 - only u can see and hear it
 - don't want it? set `Enabled = false` under `[Board]` in the config and the normal board comes back
+
+### the little tv
+
+![the little tv](art/portable.png)
+
+it sits on the desk next to the computer, and u can take it to any map
+
+- **vr:** put ur hand on it and hold grip, let go to drop it
+- **pc:** hold **X** and click it to pick it up, hold **X** and click again to put it down
+- it falls and sits on the ground, and has all the same buttons
+- lost it? go to the stump and hit **BRING IT BACK**
 
 ## updates
 

@@ -9,7 +9,7 @@ namespace FernWatch
     [BepInPlugin("fern.watch", "FernWatch", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        internal const string Version = "1.5.0";
+        internal const string Version = "1.6.0";
         internal static ManualLogSource Log;
 
         private void Awake()
@@ -69,6 +69,7 @@ namespace FernWatch
         private void OnApplicationQuit()
         {
             Settings.Sync();
+            StumpTv.Remove();
         }
 
         private static void Run(string name, Action tick, ref bool works)
