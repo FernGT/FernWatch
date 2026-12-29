@@ -9,11 +9,11 @@ $out = Join-Path $PSScriptRoot "FernWatch.dll"
 $refs = @("mscorlib", "netstandard", "System", "System.Core", "Assembly-CSharp", "Unity.InputSystem",
     "UnityEngine", "UnityEngine.CoreModule", "UnityEngine.PhysicsModule",
     "UnityEngine.ImageConversionModule", "UnityEngine.VRModule", "UnityEngine.XRModule", "UnityEngine.UI", "UnityEngine.UIModule",
-    "UnityEngine.TextRenderingModule", "UnityEngine.UnityWebRequestModule", "Unity.TextMeshPro", "PhotonUnityNetworking", "PhotonRealtime", "Photon3Unity3D", "PhotonVoice", "PhotonVoice.API", "PhotonVoice.PUN") |
+    "UnityEngine.TextRenderingModule", "UnityEngine.UnityWebRequestModule", "UnityEngine.VideoModule", "UnityEngine.AudioModule", "UnityEngine.JSONSerializeModule", "Unity.TextMeshPro", "PhotonUnityNetworking", "PhotonRealtime", "Photon3Unity3D", "PhotonVoice", "PhotonVoice.API", "PhotonVoice.PUN") |
     ForEach-Object { "/r:" + (Join-Path $managed "$_.dll") }
 $refs += @("BepInEx", "0Harmony") | ForEach-Object { "/r:" + (Join-Path $core "$_.dll") }
 
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ "/out:$out" "/resource:$(Join-Path $PSScriptRoot 'FernWatch.png'),FernWatch.png" $refs (Get-ChildItem $PSScriptRoot -Filter *.cs).FullName
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ "/out:$out" "/resource:$(Join-Path $PSScriptRoot 'FernWatch.png'),FernWatch.png" "/resource:$(Join-Path $PSScriptRoot 'FernBoard.png'),FernBoard.png" $refs (Get-ChildItem $PSScriptRoot -Filter *.cs).FullName
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 Write-Host "Built $out"
 

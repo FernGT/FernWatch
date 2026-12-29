@@ -15,6 +15,7 @@ https://github.com/user-attachments/assets/5899cc3b-9cb9-4404-8c2b-439132f7be27
 - **join by code** - when ur not in a lobby, tap JOIN on the lobby page and type the code
 - **stats** - fps, ping, speed, ur tags and the region
 - **settings** - how big it is, and what alerts u get
+- **stump tv** - the message of the day board in the stump shows what's new, and plays ur own videos
 
 it also tells u when someone joins or leaves, when u get tagged, and when the lobby master changes
 
@@ -38,6 +39,16 @@ on pc:
 - hold **X** too and click stuff with ur mouse
 
 that's it. it also tells u this the first time u use it
+
+## stump tv
+
+![the board in the stump](art/board.png)
+
+put videos in `Gorilla Tag\FernWatch\videos` (normal mp4s work best), go to the message of the day board in the stump and hit **VIDEOS >>**
+
+- press the buttons with either hand, or hold **X** and click them on pc
+- only u can see and hear it
+- don't want it? set `Enabled = false` under `[Board]` in the config and the normal board comes back
 
 ## updates
 

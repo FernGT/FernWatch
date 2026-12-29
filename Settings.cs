@@ -36,6 +36,7 @@ namespace FernWatch
             Add("Alerts", "MyLobby", true, "When you join or leave a lobby.", null, () => Alerts.MyLobby, v => Alerts.MyLobby = v);
             Add("Alerts", "LobbyMaster", true, "When you or someone else becomes lobby master.", null, () => Alerts.Master, v => Alerts.Master = v);
             Add("Alerts", "GettingTagged", true, "When you get tagged or stop being tagged.", null, () => Alerts.Tagged, v => Alerts.Tagged = v);
+            Add("Board", "Enabled", true, "Put the Fern board over the message of the day in the stump. Videos for it go in FernWatch\\videos.", null, () => StumpTv.Enabled, v => StumpTv.Enabled = v);
             Add("Records", "LongestSurvival", 0f, "Your best time without being tagged, in seconds.", null, () => Survival.Best, v => Survival.Best = Mathf.Max(Survival.Best, v));
             file.Save();
             seen = File.GetLastWriteTimeUtc(FilePath);

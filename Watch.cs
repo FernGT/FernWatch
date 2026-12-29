@@ -73,6 +73,8 @@ namespace FernWatch
         private static TMP_FontAsset font;
         private static bool fontTried;
 
+        public static bool OnComputer { get { return onComputer; } }
+
         public static void Tick()
         {
             if (!Works)
@@ -146,7 +148,7 @@ namespace FernWatch
             Cursor.visible = true;
         }
 
-        private static Camera FindComputer()
+        internal static Camera FindComputer()
         {
             GameObject shoulder = GameObject.Find("Player Objects/Third Person Camera/Shoulder Camera");
             if (shoulder == null)
@@ -796,7 +798,7 @@ namespace FernWatch
             return text;
         }
 
-        private static TMP_FontAsset Letters()
+        internal static TMP_FontAsset Letters()
         {
             if (fontTried)
                 return font;
