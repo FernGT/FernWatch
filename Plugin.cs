@@ -9,7 +9,7 @@ namespace FernWatch
     [BepInPlugin("fern.watch", "FernWatch", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        internal const string Version = "1.6.0";
+        internal const string Version = "1.7.0";
         internal static ManualLogSource Log;
 
         private void Awake()
@@ -23,6 +23,17 @@ namespace FernWatch
             catch (Exception e)
             {
                 Log.LogError("Your tags can't be counted: " + e);
+            }
+            try
+            {
+                Harmony computer = new Harmony("fern.watch.computer");
+                computer.PatchAll(typeof(ComputerFinder));
+                computer.PatchAll(typeof(ComputerKeys));
+            }
+            catch (Exception e)
+            {
+                Computer.Works = false;
+                Log.LogError("The computer stays normal: " + e);
             }
 
             GameObject host = new GameObject("FernWatch");
@@ -46,6 +57,10 @@ namespace FernWatch
             Run("Survival timer", Survival.Tick, ref survival);
             Run("Alerts", Alerts.Tick, ref alerts);
             Run("Update check", Updates.Tick, ref updates);
+            if (Computer.Works)
+                Run("Computer", Computer.Tick, ref Computer.Works);
+            else
+                Computer.Remove();
             if (StumpTv.Works)
             {
                 Run("Stump board", StumpTv.Tick, ref StumpTv.Works);
@@ -58,6 +73,12 @@ namespace FernWatch
                 if (!Watch.Works)
                     Watch.Remove();
             }
+            if (Shork.Works)
+            {
+                Run("Shork", Shork.Tick, ref Shork.Works);
+                if (!Shork.Works)
+                    Shork.Remove();
+            }
 
             if (Time.unscaledTime >= nextSave)
             {
@@ -69,6 +90,8 @@ namespace FernWatch
         private void OnApplicationQuit()
         {
             Settings.Sync();
+            Shork.Remove();
+            Computer.Remove();
             StumpTv.Remove();
         }
 

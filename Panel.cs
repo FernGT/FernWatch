@@ -165,6 +165,8 @@ namespace FernWatch
             Rect at;
             if (!BoardArt.Pieces.TryGetValue(piece, out at))
                 at = BoardArt.Pieces[piece.Substring(0, piece.LastIndexOf(':'))];
+            if (piece.StartsWith("flat", StringComparison.Ordinal) || piece.StartsWith("item", StringComparison.Ordinal))
+                at = new Rect(at.x + 10f, at.y + 10f, at.width - 20f, at.height - 20f);
             Material material = renderer.material;
             material.mainTextureScale = new Vector2(at.width / BoardArt.Width, at.height / BoardArt.Height);
             material.mainTextureOffset = new Vector2(at.x / BoardArt.Width, 1f - at.yMax / BoardArt.Height);

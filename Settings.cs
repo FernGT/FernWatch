@@ -36,7 +36,13 @@ namespace FernWatch
             Add("Alerts", "MyLobby", true, "When you join or leave a lobby.", null, () => Alerts.MyLobby, v => Alerts.MyLobby = v);
             Add("Alerts", "LobbyMaster", true, "When you or someone else becomes lobby master.", null, () => Alerts.Master, v => Alerts.Master = v);
             Add("Alerts", "GettingTagged", true, "When you get tagged or stop being tagged.", null, () => Alerts.Tagged, v => Alerts.Tagged = v);
+            Add("Shork", "Enabled", true, "The shark on top of the computers.", null, () => Shork.Enabled, v => Shork.Enabled = v);
             Add("Board", "Enabled", true, "Put the Fern board over the message of the day in the stump. Videos for it go in FernWatch\\videos.", null, () => StumpTv.Enabled, v => StumpTv.Enabled = v);
+            Add("Computer", "Enabled", true, "Put the Fern screen on every computer in the game.", null, () => Computer.Enabled, v => Computer.Enabled = v);
+            Add("Computer", "Wallpaper", Computer.Backgrounds[0], "LEAVES or a color like #008080.", null, () => Computer.Background, v => Computer.Background = v);
+            Add("Computer", "Bar", Computer.Bars[0], "Color of the bar on top of the window, like #1084D0.", null, () => Computer.Bar, v => Computer.Bar = v);
+            Add("Computer", "Font", Fonts.Names[0], "Font of the screen: " + string.Join(", ", Fonts.Names) + ".", null, () => Computer.Font, v => Computer.Font = Array.IndexOf(Fonts.Names, v) >= 0 ? v : Fonts.Names[0]);
+            Add("Computer", "Picture", false, "Use FernWatch\\screen.png or screen.jpg as the background.", null, () => Computer.Picture, v => Computer.Picture = v);
             Add("Records", "LongestSurvival", 0f, "Your best time without being tagged, in seconds.", null, () => Survival.Best, v => Survival.Best = Mathf.Max(Survival.Best, v));
             file.Save();
             seen = File.GetLastWriteTimeUtc(FilePath);

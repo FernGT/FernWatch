@@ -32,6 +32,11 @@ namespace FernWatch
         private static float calm, dropped, droppedFrom;
 
         public static bool Out { get { return box != null && place != Place.Dock; } }
+        public static bool Holding(int hand)
+        {
+            return box != null && place == Place.Hand && held == hand;
+        }
+
         public static bool OnMouse { get { return Out && place == Place.Mouse; } }
         public static Vector3 Position { get { return box.transform.position; } }
 
@@ -80,7 +85,7 @@ namespace FernWatch
         {
             bool started = grip && !gripping[hand];
             gripping[hand] = grip;
-            if (!started || tip == null || !box.activeInHierarchy || place == Place.Hand && held == hand || !Inside(box.transform.InverseTransformPoint(tip.transform.position)))
+            if (!started || tip == null || !box.activeInHierarchy || place == Place.Hand && held == hand || Shork.Holding(hand) || !Inside(box.transform.InverseTransformPoint(tip.transform.position)))
                 return;
             Take(tip.transform.position);
             place = Place.Hand;

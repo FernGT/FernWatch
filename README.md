@@ -16,6 +16,8 @@ https://github.com/user-attachments/assets/5899cc3b-9cb9-4404-8c2b-439132f7be27
 - **stats** - fps, ping, speed, ur tags and the region
 - **settings** - how big it is, and what alerts u get
 - **stump tv** - the message of the day board in the stump shows what's new, and plays ur own videos. there's a little tv on the desk u can take with u too
+- **custom computer** - every normal computer in the game turns into an old windows one with a touchscreen
+- **the shork** - a shark that sits on top of the computer. u can carry him around and throw him
 
 it also tells u when someone joins or leaves, when u get tagged, and when the lobby master changes
 
@@ -64,6 +66,29 @@ it sits on the desk next to the computer, and u can take it to any map
 - it falls and sits on the ground, and has all the same buttons
 - lost it? go to the stump and hit **BRING IT BACK**
 
+## the computer
+
+![the computer](art/computer.png)
+
+it's the game's own computer with all its normal pages, just with a new look and some extra stuff. tap it with ur finger, or hold **X** and click it on pc. the real keys still work too
+
+- **colors** - change ur monke's color
+- **screen** - pick the wallpaper, bar color and font. put a picture called `screen.png` in `Gorilla Tag\FernWatch` to use ur own wallpaper
+- **commands** - type stuff like `JOIN FERN123`, `SETCOLOR 9 0 0` or `SKIP`. type `HELP` to see them all
+- **details** and **mods** - stuff about ur lobby, and what mods u have
+- the **Keyboard** button opens a keyboard on the screen, and **Start**, **File**, **View**, **Music** and **Help** all work
+- don't want it? set `Enabled = false` under `[Computer]` in the config (the shork's station goes away with it)
+
+## the shork
+
+![the shork on top of the computer](art/shork.png)
+
+- **vr:** put ur hand on him and hold grip. he gets twice as big, and u can throw him like a ball
+- **pc:** hold **X** and click him to pick him up, hold **X** and click again to put him down
+- lost him? hit **bring him back** on top of any computer, or let go of him near it to put him back
+- only u can see him
+- don't want him? set `Enabled = false` under `[Shork]` in the config
+
 ## updates
 
 when the game starts, the watch asks github if there's a new version. if there is, it asks if u want to update:
@@ -91,5 +116,9 @@ the watch part is based on code from [ii Reborn](https://github.com/iimenu/proje
 
 - Portions Copyright (C) 2025-2026 Goldentrophy Software
 - Portions Copyright (C) 2026 The iiMenu Contributors
+
+the computer has ideas from [ComputerInterface](https://github.com/ToniMacaroni/ComputerInterface) by ToniMacaroni, so thank u to them too
+
+the shark is ["The Shork"](https://sketchfab.com/3d-models/the-shork-c7ab406a4832481b9de2e8abbedfd5e0) by [Yoha :3](https://sketchfab.com/miyoha), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). i changed its size and format and added simple shading
 
 it uses the same license they do, GPL-3.0. u can use and change the code, just share urs too if u put it out. the full thing is in [LICENSE](LICENSE)

@@ -1,0 +1,40 @@
+const fs = require("fs"), path = require("path");
+const glb = fs.readFileSync(path.join(__dirname, "the_shork.glb"));
+const size = glb.readUInt32LE(12), json = JSON.parse(glb.slice(20, 20 + size)), start = 28 + size;
+const read = (id) => {
+  const a = json.accessors[id], v = json.bufferViews[a.bufferView], n = { SCALAR: 1, VEC2: 2, VEC3: 3 }[a.type], wide = a.componentType === 5123 ? 2 : 4, step = v.byteStride || n * wide, at = start + (v.byteOffset || 0) + (a.byteOffset || 0);
+  return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => { const p = at + i * step + k * wide; return a.componentType === 5126 ? glb.readFloatLE(p) : wide === 2 ? glb.readUInt16LE(p) : glb.readUInt32LE(p); }));
+};
+const times = (a, b) => a.map((_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[k * 4 + (i % 4)] * b[(i >> 2) * 4 + k], 0));
+const one = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+let place;
+const walk = (id, m) => { const n = json.nodes[id], now = times(m, n.matrix || one); if (n.mesh !== undefined) place = now; (n.children || []).forEach((c) => walk(c, now)); };
+json.scenes[json.scene || 0].nodes.forEach((n) => walk(n, one));
+const part = json.meshes[0].primitives[0];
+const move = (v, w) => [0, 1, 2].map((r) => place[r] * v[0] + place[4 + r] * v[1] + place[8 + r] * v[2] + place[12 + r] * w);
+const flip = (v) => [v[0], v[1], -v[2]];
+let points = read(part.attributes.POSITION).map((v) => flip(move(v, 1)));
+let normals = read(part.attributes.NORMAL).map((v) => { const n = flip(move(v, 0)), l = Math.hypot(...n); return n.map((x) => x / l); });
+const uvs = read(part.attributes.TEXCOORD_0).map(([u, v]) => [u, 1 - v]);
+const flat = read(part.indices).map((v) => v[0]);
+const range = (k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))];
+const spans = [0, 1, 2].map(range), long = Math.max(...spans.map(([a, b]) => b - a)), middle = spans.map(([a, b]) => (a + b) / 2);
+points = points.map((p) => p.map((x, k) => (x - middle[k]) / long));
+const SHADES = 6, shades = Array.from({ length: SHADES }, () => []);
+for (let i = 0; i < flat.length; i += 3) {
+  const t = [flat[i], flat[i + 2], flat[i + 1]];
+  const n = [0, 1, 2].map((k) => t.reduce((s, v) => s + normals[v][k], 0)), l = Math.hypot(...n) || 1;
+  const light = (n[0] * 0.25 + n[1] * 0.9 + n[2] * 0.35) / l;
+  shades[Math.max(0, Math.min(SHADES - 1, Math.floor(((light + 1) / 2) * SHADES)))].push(...t);
+}
+const out = Buffer.alloc(8 + points.length * 20 + shades.reduce((s, t) => s + 4 + t.length * 2, 0));
+let at = 0;
+const int = (v) => (at = out.writeInt32LE(v, at)), float = (v) => (at = out.writeFloatLE(v, at));
+int(points.length); int(SHADES);
+points.forEach((p, i) => { p.forEach(float); uvs[i].forEach(float); });
+shades.forEach((t) => { int(t.length); t.forEach((v) => (at = out.writeUInt16LE(v, at))); });
+fs.writeFileSync(path.join(__dirname, "../Shork.mesh"), out);
+const image = json.bufferViews[json.images[0].bufferView];
+fs.writeFileSync(path.join(__dirname, "../Shork.jpg"), glb.slice(start + (image.byteOffset || 0), start + (image.byteOffset || 0) + image.byteLength));
+console.log("uv", [0, 1].map((k) => [Math.min(...uvs.map((u) => u[k])), Math.max(...uvs.map((u) => u[k]))]));
+console.log("size", spans.map(([a, b]) => ((b - a) / long).toFixed(3)).join(" x "), "points", points.length, "triangles per shade", shades.map((t) => t.length / 3).join(" "), "bytes", out.length);

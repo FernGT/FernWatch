@@ -181,7 +181,7 @@ namespace FernWatch
                 }
                 PortableTv.Unclick();
             }
-            if (!near || mouse == null || Keyboard.current == null || !Keyboard.current.xKey.isPressed || Watch.OnComputer)
+            if (!near || mouse == null || Keyboard.current == null || !Keyboard.current.xKey.isPressed || Watch.OnComputer || Shork.OnMouse)
                 return;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

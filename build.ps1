@@ -13,7 +13,7 @@ $refs = @("mscorlib", "netstandard", "System", "System.Core", "Assembly-CSharp",
     ForEach-Object { "/r:" + (Join-Path $managed "$_.dll") }
 $refs += @("BepInEx", "0Harmony") | ForEach-Object { "/r:" + (Join-Path $core "$_.dll") }
 
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ "/out:$out" "/resource:$(Join-Path $PSScriptRoot 'FernWatch.png'),FernWatch.png" "/resource:$(Join-Path $PSScriptRoot 'FernBoard.png'),FernBoard.png" $refs (Get-ChildItem $PSScriptRoot -Filter *.cs).FullName
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /nowarn:1701 /noconfig /nostdlib+ /target:library /optimize+ "/out:$out" "/resource:$(Join-Path $PSScriptRoot 'FernWatch.png'),FernWatch.png" "/resource:$(Join-Path $PSScriptRoot 'FernBoard.png'),FernBoard.png" "/resource:$(Join-Path $PSScriptRoot 'Shork.mesh'),Shork.mesh" "/resource:$(Join-Path $PSScriptRoot 'Shork.jpg'),Shork.jpg" $refs (Get-ChildItem $PSScriptRoot -Filter *.cs).FullName
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 Write-Host "Built $out"
 

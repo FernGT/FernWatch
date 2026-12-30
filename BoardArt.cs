@@ -5,13 +5,17 @@ namespace FernWatch
 {
     internal static class BoardArt
     {
-        public const float Width = 1840f, Height = 1940f;
+        public const float Width = 1840f, Height = 3930f;
 
         public static readonly Dictionary<string, Rect> Pieces = new Dictionary<string, Rect>
         {
             { "news", new Rect(0f, 0f, 1120f, 562f) },
             { "tv", new Rect(0f, 570f, 1120f, 562f) },
-            { "front", new Rect(0f, 1140f, 920f, 800f) },
+            { "pc", new Rect(0f, 1140f, 1120f, 708f) },
+            { "wall", new Rect(0f, 1856f, 1082f, 615f) },
+            { "window", new Rect(0f, 2479f, 1028f, 590f) },
+            { "bar", new Rect(0f, 3077f, 1016f, 42f) },
+            { "front", new Rect(0f, 3127f, 920f, 800f) },
             { "back", new Rect(1128f, 0f, 66f, 66f) },
             { "back:down", new Rect(1202f, 0f, 66f, 66f) },
             { "back:dim", new Rect(1276f, 0f, 66f, 66f) },
@@ -67,9 +71,44 @@ namespace FernWatch
             { "folder", new Rect(1266f, 868f, 460f, 84f) },
             { "folder:down", new Rect(1128f, 960f, 460f, 84f) },
             { "folder:on", new Rect(1128f, 1052f, 460f, 84f) },
-            { "rear", new Rect(1128f, 1144f, 460f, 400f) },
-            { "side", new Rect(1596f, 1144f, 236f, 400f) },
-            { "lid", new Rect(1128f, 1552f, 460f, 236f) },
+            { "long", new Rect(1596f, 1052f, 220f, 58f) },
+            { "cell", new Rect(1128f, 1144f, 58f, 58f) },
+            { "long:down", new Rect(1194f, 1144f, 220f, 58f) },
+            { "cell:down", new Rect(1422f, 1144f, 58f, 58f) },
+            { "long:dim", new Rect(1488f, 1144f, 220f, 58f) },
+            { "cell:dim", new Rect(1716f, 1144f, 58f, 58f) },
+            { "long:on", new Rect(1128f, 1210f, 220f, 58f) },
+            { "cell:on", new Rect(1356f, 1210f, 58f, 58f) },
+            { "choice", new Rect(1422f, 1210f, 142f, 46f) },
+            { "letter", new Rect(1572f, 1210f, 70f, 44f) },
+            { "item", new Rect(1128f, 1276f, 262f, 42f) },
+            { "choice:down", new Rect(1398f, 1276f, 142f, 46f) },
+            { "letter:down", new Rect(1548f, 1276f, 70f, 44f) },
+            { "item:down", new Rect(1128f, 1330f, 262f, 42f) },
+            { "choice:dim", new Rect(1398f, 1330f, 142f, 46f) },
+            { "letter:dim", new Rect(1548f, 1330f, 70f, 44f) },
+            { "item:dim", new Rect(1128f, 1384f, 262f, 42f) },
+            { "flat", new Rect(1398f, 1384f, 90f, 34f) },
+            { "small", new Rect(1496f, 1384f, 34f, 30f) },
+            { "flat:down", new Rect(1538f, 1384f, 90f, 34f) },
+            { "small:down", new Rect(1636f, 1384f, 34f, 30f) },
+            { "popup", new Rect(1128f, 1434f, 270f, 316f) },
+            { "leaf", new Rect(1406f, 1434f, 28f, 28f) },
+            { "tile computer", new Rect(1442f, 1434f, 200f, 150f) },
+            { "tile computer:down", new Rect(1128f, 1758f, 200f, 150f) },
+            { "tile colors", new Rect(1336f, 1758f, 200f, 150f) },
+            { "tile colors:down", new Rect(1544f, 1758f, 200f, 150f) },
+            { "tile screen", new Rect(1128f, 1916f, 200f, 150f) },
+            { "tile screen:down", new Rect(1336f, 1916f, 200f, 150f) },
+            { "tile commands", new Rect(1544f, 1916f, 200f, 150f) },
+            { "tile commands:down", new Rect(1128f, 2074f, 200f, 150f) },
+            { "tile details", new Rect(1336f, 2074f, 200f, 150f) },
+            { "tile details:down", new Rect(1544f, 2074f, 200f, 150f) },
+            { "tile mods", new Rect(1128f, 2232f, 200f, 150f) },
+            { "tile mods:down", new Rect(1336f, 2232f, 200f, 150f) },
+            { "rear", new Rect(1128f, 2390f, 460f, 400f) },
+            { "side", new Rect(1596f, 2390f, 236f, 400f) },
+            { "lid", new Rect(1128f, 2798f, 460f, 236f) },
         };
     }
 }
